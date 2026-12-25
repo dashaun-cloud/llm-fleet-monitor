@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>org.springframework.boot</groupId>
+    <artifactId>spring-boot-starter-parent</artifactId>
+    <version>4.2.1</version>
+    <relativePath/>
+  </parent>
+
+  <groupId>ai.dashaun</groupId>
+  <artifactId>llm-monitor-java</artifactId>
+  <version>0.1.0</version>
+  <name>llm-monitor-java</name>
+  <description>Java 25 + Spring Boot port of the GRiM llm-monitor dashboard</description>
+
+  <properties>
+    <java.version>25</java.version>
+    <kotlin.version>2.4.21</kotlin.version>
+    <compose.html.version>0.0.2+dev8</compose.html.version>
+  </properties>
+
+  <repositories>
+    <!-- Ids must stay google-maven / jetbrains-compose-dev: the user's
+         settings.xml mirrors everything else to the tetsube Nexus. -->
+    <!-- androidx.compose.runtime:runtime-desktop -->
+    <repository>
+      <id>google-maven</id>
+      <url>https://dl.google.com/dl/android/maven2</url>
+    </repository>
+    <!-- org.jetbrains.compose.html.* EAP artifacts -->
+    <repository>
+      <id>jetbrains-compose-dev</id>
+      <url>https://packages.jetbrains.team/maven/p/cmp/dev</url>
+    </repository>
+  </repositories>
+
+  <pluginRepositories>
+    <!-- compose-html-compiler-plugin is a kotlin-maven-plugin dependency and
+         resolves from here, not from the project repositories above. -->
+    <pluginRepository>
+      <id>jetbrains-compose-dev</id>
+      <url>https://packages.jetbrains.team/maven/p/cmp/dev</url>
+    </pluginRepository>
+  </pluginRepositories>
+
+  <dependencies>
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-webmvc</artifactId>
+    </dependency>
+    <!-- Built from ~/fun/GRiM/spring-compose-html and installed into the local repo;
+         Maven resolves it from there before any remote repository. -->
+    <dependency>
+      <groupId>org.springframework.experimental</groupId>
+      <artifactId>spring-compose-html-webmvc</artifactId>
+      <version>0.1.0-SNAPSHOT</version>
+    </dependency>
+    <dependency>
+      <groupId>org.xerial</groupId>
+      <artifactId>sqlite-jdbc</artifactId>
+    </dependency>
+
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-webmvc-test</artifactId>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.platform</groupId>
+      <artifactId>junit-platform-launcher</artifactId>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <!-- Kotlin first (process-sources), then javac against its output: the Java
+           controllers call the Kotlin page code. The compose and html-lowering
+           compiler plugins are applied by the compiler via ServiceLoader from the
+           plugin dependencies below; their options and ordering are passed as
+           free compiler args because no Plexus component registers them. -->
+      <plugin>
+        <groupId>org.jetbrains.kotlin</groupId>
+        <artifactId>kotlin-maven-plugin</artifactId>
+        <configuration>
+          <args>
+            <!-- Enable static HTML lowering (the Gradle lowering plugin's default). -->
+            <arg>-P</arg>
+            <arg>plugin:org.jetbrains.compose.html.lowering:enabled=true</arg>
+            <!-- Order the html lowering plugin ahead of the androidx compose
+                 compiler, exactly what the Gradle lowering plugin sets:
+                 -Xcompiler-plugin-order=<lowering>>androidx.compose.compiler.plugins.kotlin -->
+            <arg>-Xcompiler-plugin-order=org.jetbrains.compose.html.lowering>androidx.compose.compiler.plugins.kotlin</arg>
+          </args>
+        </configuration>
+        <dependencies>
+          <dependency>
+            <groupId>org.jetbrains.kotlin</groupId>
+            <artifactId>kotlin-compose-compiler-plugin-embeddable</artifactId>
+            <version>${kotlin.version}</version>
+          </dependency>
+          <dependency>
+            <groupId>org.jetbrains.compose.html</groupId>
+            <artifactId>compose-html-compiler-plugin</artifactId>
+            <version>${compose.html.version}</version>
+          </dependency>
+        </dependencies>
+        <executions>
+          <execution>
+            <id>compile</id>
+            <phase>process-sources</phase>
+            <goals>
+              <goal>compile</goal>
+            </goals>
+            <configuration>
+              <sourceDirs>
+                <sourceDir>${project.basedir}/src/main/kotlin</sourceDir>
+                <sourceDir>${project.basedir}/src/main/java</sourceDir>
+              </sourceDirs>
+            </configuration>
+          </execution>
+          <execution>
+            <id>test-compile</id>
+            <phase>process-test-sources</phase>
+            <goals>
+              <goal>test-compile</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-compiler-plugin</artifactId>
+        <executions>
+          <!-- Replace the specially-treated default executions so javac runs
+               after the Kotlin compile. -->
+          <execution>
+            <id>default-compile</id>
+            <phase>none</phase>
+          </execution>
+          <execution>
+            <id>default-testCompile</id>
+            <phase>none</phase>
+          </execution>
+          <execution>
+            <id>java-compile</id>
+            <phase>compile</phase>
+            <goals>
+              <goal>compile</goal>
+            </goals>
+          </execution>
+          <execution>
+            <id>java-test-compile</id>
+            <phase>test-compile</phase>
+            <goals>
+              <goal>testCompile</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+      </plugin>
+    </plugins>
+  </build>
+</project>

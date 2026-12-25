@@ -1,0 +1,8 @@
+# AGENTS.md — llm-monitor-java
+
+- Goal: Java 25 + Spring Boot port of the GRiM `llm-monitor` Python dashboard (source of truth: `~/fun/GRiM/llm-monitor/llm_monitor.py` and `expert_map.js`). Same engines, same metrics, same UI look and behavior, same animations.
+- Audience: DaShaun's local LLM fleet (llama.cpp, seppia, basalt, strata engines) monitored from a browser on the LAN.
+- Definition of done: all five adapters (`llamacpp`, `seppia`, `basalt`, `strata`, `auto`), config normalization and `config.json` round-trip, SQLite history with retention and logs/compare, REST API parity (`/api/state`, `/api/history`, `/api/config`, `/api/logs`, `/api/log/*`), Compose HTML page rendering the full dashboard skeleton, ported JS behavior (poll loop, charts, hex grids, HexDash, HexSaver, screensaver, logs, settings, toast, drag-drop chart order), tests green, app serves on the configured port (default 0, OS-assigned; `--port` or `listen_port` override) and comes up even when `config.json` is absent.
+- Deadline: none specified.
+- Stack: Java 25, Maven (wrapper committed, `./mvnw`), Spring Boot 4.2.x, spring-compose-html-webmvc 0.1.0-SNAPSHOT from mavenLocal (built from `~/fun/GRiM/spring-compose-html`), Kotlin 2.4.21 with the Compose compiler plugin and the compose-html lowering compiler plugin, SQLite via org.xerial:sqlite-jdbc. Backend in Java under `src/main/java`, Compose HTML page in Kotlin under `src/main/kotlin`, CSS/JS as static resources under `src/main/resources/static/web`.
+- Autonomy: implement and verify locally (build, tests, run against mock engines). Not a dashaun-cloud fleet app: no manifest, no CF deploy. Keep the Python original untouched for side-by-side comparison.
