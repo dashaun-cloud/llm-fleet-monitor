@@ -195,6 +195,11 @@ public class Monitor {
         Map<String, Object> system = host.sample();
         // the first online engine drives the headline speed and the history row
         EngineState lead = pickLeadEngine(engines);
+        // every engine carries its own display map so the dashboard can switch
+        // the whole view to it from the engine tabs
+        for (EngineState st : engines) {
+            st.display = Display.buildDisplay(st, gpuRows, system);
+        }
         try {
             // the lead row keeps the empty engine tag so the default chart view
             // and pre-per-engine legacy rows stay compatible; every other engine
@@ -215,6 +220,7 @@ public class Monitor {
         newState.put("ts", now);
         newState.put("version", LlmMonitorApplication.VERSION);
         newState.put("engines", engines);
+        newState.put("display_engine", lead == null ? "" : lead.name);
         newState.put("gpus", gpuRows);
         newState.put("system", system);
         newState.put("display", Display.buildDisplay(lead, gpuRows, system));

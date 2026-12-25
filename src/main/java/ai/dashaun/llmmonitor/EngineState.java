@@ -34,6 +34,10 @@ public class EngineState {
     @JsonProperty("last_speed")
     public Speed lastSpeed;
 
+    /** This engine's slice of the dashboard display map, filled each poll. */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public Map<String, Object> display;
+
     public static EngineState fromConfig(Map<String, Object> cfg) {
         EngineState st = new EngineState();
         st.name = Json.str(cfg.get("name"), "engine");

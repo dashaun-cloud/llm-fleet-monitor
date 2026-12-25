@@ -45,7 +45,9 @@ class ApiRestTest {
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
                         .content().string(org.hamcrest.Matchers.containsString("id=\"hex-wrap\"")))
                 .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
-                        .content().string(org.hamcrest.Matchers.containsString("LLM Monitor")));
+                        .content().string(org.hamcrest.Matchers.containsString("LLM Monitor")))
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers
+                        .content().string(org.hamcrest.Matchers.containsString("id=\"eng-tabs\"")));
     }
 
     @Test
@@ -53,7 +55,9 @@ class ApiRestTest {
         mvc.perform(get("/api/state"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.version").value(LlmMonitorApplication.VERSION))
-                .andExpect(jsonPath("$.engines.length()").value(1));
+                .andExpect(jsonPath("$.engines.length()").value(1))
+                .andExpect(jsonPath("$.display_engine").value("e1"))
+                .andExpect(jsonPath("$.engines[0].display.engine_name").exists());
         mvc.perform(get("/api/history").param("window", "garbage"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.window").value(60));

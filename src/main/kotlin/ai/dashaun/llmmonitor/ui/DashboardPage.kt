@@ -13,7 +13,7 @@ import org.springframework.experimental.compose.servlet.composeDocument
 import org.springframework.web.servlet.View
 
 /** Must match [ai.dashaun.llmmonitor.LlmMonitorApplication.VERSION]; the JS reloads on mismatch. */
-private const val VERSION = "0.1.655"
+private const val VERSION = "0.1.656"
 
 /**
  * The whole dashboard document, callable from Java as `DashboardPage.dashboardView()`.
@@ -235,13 +235,11 @@ private fun MainPane() {
             }) { Text("Start log") }
             Div(attrs = { classes("spacer") })
             Div(attrs = { classes("ranges"); id("ranges") })
-            Select(attrs = {
-                classes("tool-select")
-                id("hist-engine")
-                title("Chart a single engine's history")
-            }) {
-                Option(value = "") { Text("headline") }
-            }
+            Div(attrs = {
+                classes("eng-tabs")
+                id("eng-tabs")
+                title("Switch the dashboard to one engine")
+            })
             Button(attrs = {
                 type(ButtonType.Button)
                 classes("tool", "active")

@@ -72,8 +72,8 @@ public final class Display {
         out.put("decode_live", Boolean.TRUE.equals(meta.get("decode_live")));
         out.put("prefill_live", Boolean.TRUE.equals(meta.get("prefill_live")));
         out.put("experts_map", details.get("experts_map"));
-        out.put("status", str(details.get("status"), "idle").isEmpty()
-                ? "idle" : String.valueOf(details.get("status")));
+        String status = str(details.get("status"), "idle");
+        out.put("status", status.isEmpty() ? "idle" : status);
         out.put("hit_rate", details.get("hit_rate"));
         out.put("recent_requests", details.get("recent_requests") == null
                 ? List.of() : details.get("recent_requests"));

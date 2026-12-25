@@ -479,7 +479,8 @@ const CHARTS=[
   {key:'cpu', title:'CPU load', desc:'percent busy', unit:'%', fmt:0},
 ];
 let win=60, points=[], avgPoints=[], view='charts', panel='main', configWritable=false, draftEngines=[];
-let histEngine='';
+let selEngine='', lastD=null;
+// #engine=NAME in the URL preselects a tab so screenshots and bookmarks work
 let serverUi={theme:'aurora',default_chart_window_s:60,reduce_motion:false,temp_unit:'celsius',hex_idle_prefill:'raindrop',hex_idle_ctx:'raindrop',dashboard_mode:'standard'};
 let lastUiSig='';
 function useFahrenheit(){return (serverUi.temp_unit||'celsius')==='fahrenheit';}
@@ -975,7 +976,7 @@ async function loadHistory(){
   if(historyBusy)return;
   historyBusy=true;
   try{
-    const qs=histEngine?'&engine='+encodeURIComponent(histEngine):'';
+    const qs=selEngine?'&engine='+encodeURIComponent(selEngine):'';
     const urls=win===600?['/api/history?window=600'+qs]:['/api/history?window='+win+qs,'/api/history?window=600'+qs];
     const rs=await Promise.all(urls.map(function(u){return fetch(u);}));
     const js=await Promise.all(rs.map(function(r){return r.json();}));
@@ -1050,7 +1051,7 @@ async function pollLoop(){
   const cap=d.capabilities||{};
   const hsn=$('host-stats-note');
   if(hsn)hsn.hidden=!!cap.host_cpu_disk;
-  const disp=d.display||{}, on=(d.engines||[]).some(e=>e.online);
+  const on=(d.engines||[]).some(e=>e.online);
   for(const e of (d.engines||[])){
     const was=prevOnline[e.name];
     if(was!==undefined&&was!==!!e.online){
@@ -1058,22 +1059,46 @@ async function pollLoop(){
     }
     prevOnline[e.name]=!!e.online;
   }
-  if(disp.app_version&&VERSION&&disp.app_version!==VERSION){location.reload();return;}
+  const disp0=d.display||{};
+  if(disp0.app_version&&VERSION&&disp0.app_version!==VERSION){location.reload();return;}
   $('side').classList.toggle('off',!on);
-  const liveEngines=(d.engines||[]).filter(e=>!(e.details&&e.details.disabled));
+  lastD=d;
+  renderState(d);
+  loadHistory();
+  setTimeout(pollLoop,uiMs);
+}
+
+// Renders the whole dashboard for the selected engine. The engine tabs call
+// this with the last state payload so a click switches instantly.
+function renderState(d){
+  const engines=d.engines||[];
+  const liveEngines=engines.filter(e=>!(e.details&&e.details.disabled));
+  const lead=d.display_engine||'';
+  if(selEngine&&!liveEngines.some(e=>e.name===selEngine))selEngine='';
+  const act=selEngine?engines.find(e=>e.name===selEngine):null;
+  const disp=(act&&act.display)||d.display||{};
+  const on=engines.some(e=>e.online);
   const dot=document.querySelector('#s-status .status-dot');
   if(dot)dot.classList.toggle('warn',on&&liveEngines.some(e=>!e.online));
-  const selEl=$('hist-engine');
-  if(selEl){
-    const sig=(d.engines||[]).map(e=>e.name).join('|');
-    if(selEl.dataset.sig!==sig){
-      selEl.dataset.sig=sig;
-      selEl.innerHTML='<option value="">headline</option>'+(d.engines||[]).map(e=>'<option value="'+esc(e.name)+'">'+esc(e.name)+'</option>').join('');
-      selEl.value=histEngine;
-      if(!selEl.value)histEngine='';
+  const tabsEl=$('eng-tabs');
+  if(tabsEl){
+    const sig=liveEngines.map(e=>e.name).join('|');
+    if(tabsEl.dataset.sig!==sig){
+      tabsEl.dataset.sig=sig;
+      tabsEl.innerHTML='';
+      liveEngines.forEach(function(e){
+        const b=document.createElement('button');b.type='button';b.textContent=e.name;
+        b.addEventListener('click',function(){
+          selEngine=selEngine===e.name?'':e.name;
+          renderState(lastD);loadHistory();
+        });
+        tabsEl.appendChild(b);
+      });
     }
+    const cur=selEngine||lead;
+    tabsEl.querySelectorAll('button').forEach(function(b){b.classList.toggle('active',b.textContent===cur);});
   }
-  $('s-model').textContent=disp.model||'no engine';
+  $('s-model').textContent=disp.model||(act?act.name:'no engine');
   $('s-engine').textContent=disp.engine_name||'';
   $('s-status-txt').textContent=disp.status||'offline';
   const decEl=$('s-decode'),preEl=$('s-prefill');
@@ -1130,12 +1155,10 @@ if(expertMap)expertMap.feed(disp.experts_map,!!disp.decode_live,{live:!!disp.pre
     if(c.key==='decode'){ce.now.textContent=fmtDecode(val)+' '+c.unit;return;}
     ce.now.textContent=(c.compact?compact(val):fmt(val,c.fmt))+' '+c.unit;
   });
-  loadHistory();
-  setTimeout(pollLoop,uiMs);
 }
 const rangesEl=$('ranges');
-const histSel=$('hist-engine');
-if(histSel)histSel.onchange=function(){histEngine=this.value;loadHistory();};
+const mEng=/#engine=([^&]+)/.exec(location.hash||'');
+if(mEng)selEngine=decodeURIComponent(mEng[1]);
 RANGES.forEach(function(r){
   const b=document.createElement('button');b.type='button';b.textContent=r[0];
   if(r[1]===win)b.classList.add('active');
