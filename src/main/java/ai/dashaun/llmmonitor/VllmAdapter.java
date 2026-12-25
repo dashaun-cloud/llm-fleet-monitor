@@ -68,6 +68,22 @@ public class VllmAdapter {
             tier.tier = "kv";
             tier.ratio = Math.max(0.0, Math.min(1.0, kvPerc));
             st.kv = List.of(tier);
+            // cache_config_info carries the pool size in tokens; the usage
+            // percentage times it gives live context tokens
+            Double kvSize = null;
+            for (PromParser.Sample s : m.getOrDefault("vllm:cache_config_info", List.of())) {
+                Double v = Json.dbl(s.labels().get("kv_cache_size_tokens"));
+                if (v != null && v > 0) {
+                    kvSize = v;
+                    break;
+                }
+            }
+            if (kvSize != null) {
+                Map<String, Object> kvTokens = new LinkedHashMap<>();
+                kvTokens.put("used", BasaltSupport.round1(kvPerc * kvSize));
+                kvTokens.put("capacity", st.maxCtx != null && st.maxCtx > 0 ? st.maxCtx : kvSize);
+                st.details.put("kv_tokens", kvTokens);
+            }
         }
 
         // prefix cache

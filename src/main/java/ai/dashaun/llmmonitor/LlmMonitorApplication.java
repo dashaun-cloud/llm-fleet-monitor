@@ -20,7 +20,7 @@ import org.springframework.context.annotation.Bean;
 @SpringBootApplication
 public class LlmMonitorApplication {
 
-    public static final String VERSION = "0.1.656";
+    public static final String VERSION = "0.1.657";
 
     public static void main(String[] args) throws Exception {
         String configPath = "config.json";

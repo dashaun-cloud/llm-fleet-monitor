@@ -125,6 +125,26 @@ class AdaptersTest {
     }
 
     @Test
+    void basaltIdleSlotsKeepContextMeter() throws Exception {
+        StubFetcher f = new StubFetcher();
+        String base = "http://x:8084";
+        // live.kv reads 0 while idle; the slot keeps the resident context
+        f.json.put(base + "/metrics", Map.of(
+                "engine", Map.of("model", "basalt-m", "max_context", 131072.0),
+                "live", Map.of("state", "idle",
+                        "kv", Map.of("used_tokens", 0.0, "capacity_tokens", 131072.0)),
+                "requests", List.of()));
+        f.json.put(base + "/health", Map.of());
+        f.json.put(base + "/slots", List.of(
+                Map.of("id", 0, "n_ctx", 131072, "ctx_used", 60043, "state", "idle")));
+        EngineState st = new BasaltAdapter(f)
+                .collect(Map.of("name", "bs", "url", base), 1000.0);
+        Map<String, Object> kt = (Map<String, Object>) st.details.get("kv_tokens");
+        assertEquals(60043.0, kt.get("used"));
+        assertEquals(131072.0, kt.get("capacity"));
+    }
+
+    @Test
     void unreachableEngineReportsError() throws Exception {
         StubFetcher f = new StubFetcher();
         EngineState st = new LlamacppAdapter(f)
@@ -164,6 +184,7 @@ class AdaptersTest {
                 vllm:prompt_tokens_total 100
                 vllm:generation_tokens_total 50
                 vllm:kv_cache_usage_perc 0.25
+                vllm:cache_config_info{engine="0",kv_cache_size_tokens="843835"} 1
                 vllm:prefix_cache_hits_total 10
                 vllm:prefix_cache_queries_total 20
                 vllm:time_to_first_token_seconds_sum 2
@@ -183,6 +204,9 @@ class AdaptersTest {
         assertEquals(100L, st.totals.promptTokens);
         assertEquals(50L, st.totals.generatedTokens);
         assertEquals(0.25, st.kv.get(0).ratio);
+        Map<String, Object> kt = (Map<String, Object>) st.details.get("kv_tokens");
+        assertEquals(210958.8, kt.get("used"));
+        assertEquals(131072.0, kt.get("capacity"));
         assertEquals(0.5, st.details.get("prefix_hit_rate"));
         assertEquals(0.5, st.details.get("ttft_avg_s"));
         assertEquals("Bearer sk-test", f.lastHeaders.get("Authorization"));
@@ -210,6 +234,9 @@ class AdaptersTest {
                 "live", Map.of("decode_tokens_per_second", 42.0,
                         "prefill_tokens_per_second", 900.0),
                 "backend", "cuda", "version", "1.4.2"));
+        f.json.put(base + "/v1/models",
+                Map.of("data", List.of(Map.of("id", "DeepSeek-V4.1-Flash-1214",
+                        "max_model_len", 1048576.0))));
         EngineState st = new TensorfoldAdapter(f)
                 .collect(Map.of("name", "tf", "url", base), 1000.0);
         assertTrue(st.online);
@@ -220,6 +247,9 @@ class AdaptersTest {
         assertEquals(900.0, st.speed.prefillTokS);
         assertEquals(42.0, st.speed.decodeTokS);
         assertEquals(0.1, st.kv.get(0).ratio);
+        Map<String, Object> kt = (Map<String, Object>) st.details.get("kv_tokens");
+        assertEquals(104857.6, kt.get("used"));
+        assertEquals(1048576.0, kt.get("capacity"));
         assertEquals(4.0, st.details.get("lanes"));
         Map<String, Object> sm = (Map<String, Object>) st.details.get("speed_meta");
         assertEquals(true, sm.get("decode_live"));

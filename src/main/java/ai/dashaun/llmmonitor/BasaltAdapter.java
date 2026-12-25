@@ -105,6 +105,15 @@ public class BasaltAdapter {
         Map<String, Object> kv = Json.asMap(live.get("kv"));
         Double capTok = Json.dbl(kv.get("capacity_tokens"));
         Double usedTok = Json.dbl(kv.get("used_tokens"));
+        // live.kv counts in-flight requests and reads 0 while idle; the slot
+        // list keeps the resident context, so the meter never drops to zero
+        double slotCtx = 0;
+        for (Object o : slots) {
+            slotCtx = Math.max(slotCtx, BasaltSupport.nvlLong(Json.asMap(o).get("ctx_used")));
+        }
+        if (usedTok == null || usedTok < slotCtx) {
+            usedTok = slotCtx;
+        }
         if (capTok != null && capTok > 0) {
             EngineState.KvTier tier = new EngineState.KvTier();
             tier.tier = "kv";

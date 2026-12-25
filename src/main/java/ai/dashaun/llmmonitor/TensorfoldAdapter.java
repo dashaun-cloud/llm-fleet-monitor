@@ -99,6 +99,14 @@ public class TensorfoldAdapter {
             tier.tier = "kv";
             tier.ratio = Math.max(0.0, Math.min(1.0, kvPerc));
             st.kv = List.of(tier);
+            // the usage ratio is tokens-in-cache over the stream's context
+            // window, so multiplying back gives live context tokens
+            if (st.maxCtx != null && st.maxCtx > 0) {
+                Map<String, Object> kvTokens = new LinkedHashMap<>();
+                kvTokens.put("used", BasaltSupport.round1(kvPerc * st.maxCtx));
+                kvTokens.put("capacity", st.maxCtx);
+                st.details.put("kv_tokens", kvTokens);
+            }
         }
 
         // prefix cache
