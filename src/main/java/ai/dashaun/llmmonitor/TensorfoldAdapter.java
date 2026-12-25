@@ -11,7 +11,16 @@ import java.util.Map;
  */
 public class TensorfoldAdapter {
 
+    // the usage gauge flickers between the resident cache, a partial low
+    // reading and 0 between decode bursts; the last live reading is held
+    // for this long before a quiet stretch empties it, and a low reading
+    // only replaces the held value once it persists this long
+    private static final double KV_HOLD_S = 15;
+    private static final double KV_RESYNC_S = 20;
+
     private final Fetcher fetcher;
+    private double lastKvUsed = 0;
+    private double lastKvAt = 0;
 
     public TensorfoldAdapter(Fetcher fetcher) {
         this.fetcher = fetcher;
@@ -94,16 +103,30 @@ public class TensorfoldAdapter {
 
         // KV cache utilisation
         Double kvPerc = PromParser.first(m, "tensorfold:kv_cache_usage_perc");
+        if (kvPerc == null) {
+            kvPerc = PromParser.first(m, "tensorfold:kv_cache_usage_ratio");
+        }
         if (kvPerc != null) {
+            if (kvPerc > 0 && st.maxCtx != null && st.maxCtx > 0) {
+                double used = kvPerc * st.maxCtx;
+                if (used >= lastKvUsed || now - lastKvAt > KV_RESYNC_S) {
+                    lastKvUsed = used;
+                }
+                lastKvAt = now;
+            } else if (lastKvUsed > 0 && now - lastKvAt > KV_HOLD_S) {
+                lastKvUsed = 0;
+            }
             EngineState.KvTier tier = new EngineState.KvTier();
             tier.tier = "kv";
-            tier.ratio = Math.max(0.0, Math.min(1.0, kvPerc));
+            tier.ratio = st.maxCtx != null && st.maxCtx > 0
+                    ? Math.max(0.0, Math.min(1.0, lastKvUsed / st.maxCtx))
+                    : Math.max(0.0, Math.min(1.0, kvPerc));
             st.kv = List.of(tier);
             // the usage ratio is tokens-in-cache over the stream's context
             // window, so multiplying back gives live context tokens
             if (st.maxCtx != null && st.maxCtx > 0) {
                 Map<String, Object> kvTokens = new LinkedHashMap<>();
-                kvTokens.put("used", BasaltSupport.round1(kvPerc * st.maxCtx));
+                kvTokens.put("used", BasaltSupport.round1(lastKvUsed));
                 kvTokens.put("capacity", st.maxCtx);
                 st.details.put("kv_tokens", kvTokens);
             }

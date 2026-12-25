@@ -277,4 +277,32 @@ class AdaptersTest {
         assertEquals(false, sm.get("decode_live"));
         assertEquals(false, sm.get("prefill_live"));
     }
+
+    @Test
+    void tensorfoldHoldsResidentContextAcrossGaugeFlicker() throws Exception {
+        StubFetcher f = new StubFetcher();
+        String base = "http://x:8889";
+        f.json.put(base + "/v1/models",
+                Map.of("data", List.of(Map.of("id", "GLM-5.3-Flash",
+                        "max_model_len", 1048576.0))));
+        TensorfoldAdapter ad = new TensorfoldAdapter(f);
+        f.text.put(base + "/metrics", "tensorfold:kv_cache_usage_perc 0.377\n");
+        EngineState a = ad.collect(Map.of("name", "tf", "url", base), 1000.0);
+        assertEquals(395313.2, ((Map<String, Object>) a.details.get("kv_tokens")).get("used"));
+        // the gauge flickers to 0 between decode bursts; the resident cache holds
+        f.text.put(base + "/metrics", "tensorfold:kv_cache_usage_perc 0\n");
+        EngineState b = ad.collect(Map.of("name", "tf", "url", base), 1003.0);
+        assertEquals(395313.2, ((Map<String, Object>) b.details.get("kv_tokens")).get("used"));
+        // a partial low reading inside the window does not lower the held value
+        f.text.put(base + "/metrics", "tensorfold:kv_cache_usage_perc 0.1\n");
+        EngineState b2 = ad.collect(Map.of("name", "tf", "url", base), 1006.0);
+        assertEquals(395313.2, ((Map<String, Object>) b2.details.get("kv_tokens")).get("used"));
+        // once the low reading persists past the resync window it wins
+        EngineState c = ad.collect(Map.of("name", "tf", "url", base), 1030.0);
+        assertEquals(104857.6, ((Map<String, Object>) c.details.get("kv_tokens")).get("used"));
+        // after a quiet stretch the held value expires and reads zero
+        f.text.put(base + "/metrics", "tensorfold:kv_cache_usage_perc 0\n");
+        EngineState d = ad.collect(Map.of("name", "tf", "url", base), 1120.0);
+        assertEquals(0.0, ((Map<String, Object>) d.details.get("kv_tokens")).get("used"));
+    }
 }

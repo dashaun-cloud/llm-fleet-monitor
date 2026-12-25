@@ -13,7 +13,7 @@ import org.springframework.experimental.compose.servlet.composeDocument
 import org.springframework.web.servlet.View
 
 /** Must match [ai.dashaun.llmmonitor.LlmMonitorApplication.VERSION]; the JS reloads on mismatch. */
-private const val VERSION = "0.1.658"
+private const val VERSION = "0.1.659"
 
 /**
  * The whole dashboard document, callable from Java as `DashboardPage.dashboardView()`.
