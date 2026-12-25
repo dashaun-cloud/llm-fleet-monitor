@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN"
+  "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>ai.dashaun.llm-monitor</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/dashaun/.sdkman/candidates/java/current/bin/java</string>
+        <string>-jar</string>
+        <string>/Users/dashaun/fun/GRiM/llm-monitor-java/target/llm-monitor-java-0.1.0.jar</string>
+        <string>--port</string>
+        <string>8420</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/Users/dashaun/fun/GRiM/llm-monitor-java</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>/Users/dashaun/.local/share/llm-monitor/launchd.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/dashaun/.local/share/llm-monitor/launchd.err</string>
+</dict>
+</plist>
