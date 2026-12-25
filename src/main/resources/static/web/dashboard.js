@@ -1117,8 +1117,13 @@ if(expertMap)expertMap.feed(disp.experts_map,!!disp.decode_live,{live:!!disp.pre
     ? Number(disp.experts_slots).toLocaleString()+' experts in VRAM'
     : '—';
   const cu=disp.context_used,cc=disp.context_cap;
-  if(cu!=null&&cc){const pct=Math.min(100,cu/cc*100);$('s-ctx-pct').textContent=Math.round(pct)+'%';
-    $('s-ctx-tok').textContent=compact(cu)+' / '+compact(cc);ctxHexSet(pct);}else{$('s-ctx-pct').textContent='—';$('s-ctx-tok').textContent='—';ctxHexSet(0);}
+  if(cu!=null&&cc){const pct=Math.min(100,cu/cc*100);
+    // small ratios (a few tokens against a 1M window) must stay readable:
+    // one decimal below 1%, and the hex bar gets a floor so it is never empty
+    // while the context is non-zero
+    $('s-ctx-pct').textContent=pct>=1?Math.round(pct)+'%':(pct>0?(Math.round(pct*10)/10)+'%':'0%');
+    $('s-ctx-tok').textContent=compact(cu)+' / '+compact(cc);
+    ctxHexSet(cu>0?Math.max(pct,1.5):0);}else{$('s-ctx-pct').textContent='—';$('s-ctx-tok').textContent='—';ctxHexSet(0);}
   $('s-queue').textContent=disp.queue!=null?disp.queue:'0';
   const gpu=disp.gpu||{};
   $('s-gpu-util').textContent=gpu.util!=null?Math.round(gpu.util)+' %':'—';
