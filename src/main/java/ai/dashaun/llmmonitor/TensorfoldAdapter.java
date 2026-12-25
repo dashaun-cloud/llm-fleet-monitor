@@ -78,13 +78,19 @@ public class TensorfoldAdapter {
         double promptTokSum = PromParser.sum(m, "tensorfold:request_prompt_tokens_sum");
         double prefillSecSum = PromParser.sum(m, "tensorfold:request_prefill_seconds_sum");
         double decodeSecSum = PromParser.sum(m, "tensorfold:request_decode_seconds_sum");
-        Double pre = livePre != null && livePre > 0 ? livePre
+        // health.live reports the instantaneous rate, 0.0 while idle; only a
+        // missing key falls back to the cumulative request histograms
+        Double pre = livePre != null ? livePre
                 : (prefillSecSum > 0 && promptTokSum > 0 ? promptTokSum / prefillSecSum : null);
-        Double dec = liveDec != null && liveDec > 0 ? liveDec
+        Double dec = liveDec != null ? liveDec
                 : (decodeSecSum > 0 && st.totals.generatedTokens != null && st.totals.generatedTokens > 0
                         ? st.totals.generatedTokens / decodeSecSum : null);
         st.speed.prefillTokS = pre != null ? BasaltSupport.round1(pre) : null;
         st.speed.decodeTokS = dec != null ? BasaltSupport.round1(dec) : null;
+        Map<String, Object> sm = new LinkedHashMap<>();
+        sm.put("decode_live", dec != null && dec > 0);
+        sm.put("prefill_live", pre != null && pre > 0);
+        st.details.put("speed_meta", sm);
 
         // KV cache utilisation
         Double kvPerc = PromParser.first(m, "tensorfold:kv_cache_usage_perc");

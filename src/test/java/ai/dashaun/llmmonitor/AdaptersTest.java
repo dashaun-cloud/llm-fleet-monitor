@@ -221,5 +221,30 @@ class AdaptersTest {
         assertEquals(42.0, st.speed.decodeTokS);
         assertEquals(0.1, st.kv.get(0).ratio);
         assertEquals(4.0, st.details.get("lanes"));
+        Map<String, Object> sm = (Map<String, Object>) st.details.get("speed_meta");
+        assertEquals(true, sm.get("decode_live"));
+        assertEquals(true, sm.get("prefill_live"));
+    }
+
+    @Test
+    void tensorfoldIdleLiveZeroShowsZeroNotCumulative() throws Exception {
+        StubFetcher f = new StubFetcher();
+        String base = "http://x:8888";
+        // cumulative sums would give ~65 tok/s if the idle live 0.0 were dropped
+        f.text.put(base + "/metrics", """
+                tensorfold:generation_tokens_total 843891
+                tensorfold:request_decode_seconds_sum 12924.85
+                """);
+        f.json.put(base + "/health", Map.of(
+                "status", "ok", "model", "DeepSeek-V4.1-Flash-1214",
+                "live", Map.of("decode_tokens_per_second", 0.0,
+                        "prefill_tokens_per_second", 0.0)));
+        EngineState st = new TensorfoldAdapter(f)
+                .collect(Map.of("name", "tf", "url", base), 1000.0);
+        assertEquals(0.0, st.speed.decodeTokS);
+        assertEquals(0.0, st.speed.prefillTokS);
+        Map<String, Object> sm = (Map<String, Object>) st.details.get("speed_meta");
+        assertEquals(false, sm.get("decode_live"));
+        assertEquals(false, sm.get("prefill_live"));
     }
 }
