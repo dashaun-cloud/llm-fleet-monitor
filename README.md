@@ -28,7 +28,7 @@ Each engine card contains:
 - A status row with the current state: `generating`, `thinking`, `idle`, `busy`, or `offline`.
 - Model name and engine name.
 - Decode speed, prefill speed, queued requests, and active streams.
-- The MoE honeycomb map driven by the engine's `experts_map` telemetry.
+- The MoE honeycomb map driven by the engine's `experts_map` telemetry. When a model goes idle, its map fades slowly to black over 30 seconds, then a single hex turns on and off at a time, walking row by row across the grid.
 - A Contexts section:
   - One row per stream when the engine exposes slots (Basalt, Strata, llama.cpp).
   - An active stream count plus aggregate KV meter for vLLM and Tensorfold.
@@ -80,7 +80,7 @@ Local configuration lives in the gitignored `config.json`:
   ],
   "ui": {
     "reduce_motion": false,
-    "hex_idle_prefill": "raindrop"
+    "hex_idle_prefill": "fadescan"
   }
 }
 ```
@@ -101,7 +101,7 @@ The tracked [manifest.yml](manifest.yml) pushes the release JAR on `cflinuxfs4` 
 
 ```sh
 cf set-env llm-fleet-monitor ZEPHYRUS_BASALT_API_KEY 'sk-...'
-cf set-env llm-fleet-monitor LLM_FLEET_CONFIG '{"engines":[{"name":"kintsugi-basalt","type":"basalt","url":"http://100.105.149.44:8000"},{"name":"zephyrus-basalt","type":"basalt","url":"http://100.109.136.66:8000","api_key":"${ZEPHYRUS_BASALT_API_KEY}"},{"name":"amd-halo-vllm","type":"vllm","url":"http://100.85.204.49:8000"},{"name":"spark-deepseek","type":"tensorfold","url":"http://100.91.161.110:8888"},{"name":"spark-glm","type":"tensorfold","url":"http://100.87.241.126:8888"}],"ui":{"reduce_motion":false,"hex_idle_prefill":"raindrop"}}'
+cf set-env llm-fleet-monitor LLM_FLEET_CONFIG '{"engines":[{"name":"kintsugi-basalt","type":"basalt","url":"http://100.105.149.44:8000"},{"name":"zephyrus-basalt","type":"basalt","url":"http://100.109.136.66:8000","api_key":"${ZEPHYRUS_BASALT_API_KEY}"},{"name":"amd-halo-vllm","type":"vllm","url":"http://100.85.204.49:8000"},{"name":"spark-deepseek","type":"tensorfold","url":"http://100.91.161.110:8888"},{"name":"spark-glm","type":"tensorfold","url":"http://100.87.241.126:8888"}],"ui":{"reduce_motion":false,"hex_idle_prefill":"fadescan"}}'
 cf restage llm-fleet-monitor
 ```
 

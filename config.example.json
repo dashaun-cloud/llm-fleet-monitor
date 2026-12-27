@@ -11,6 +11,6 @@
   ],
   "ui": {
     "reduce_motion": false,
-    "hex_idle_prefill": "raindrop"
+    "hex_idle_prefill": "fadescan"
   }
 }

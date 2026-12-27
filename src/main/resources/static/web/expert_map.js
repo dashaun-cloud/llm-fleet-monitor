@@ -46,12 +46,15 @@ const ExpertMap = (() => {
   // can animate side by side; the theme palette (HEAT) stays shared.
   function createState() {
   let mapKey = "", easeSeq = 0, mapCols = 36, mapW = 0, root = null, running = false, fixedW = null;
-  const IDLE_KINDS = ["raindrop", "raining", "flame", "matrix", "snake"];
+  const IDLE_KINDS = ["fadescan", "raining", "flame", "matrix", "snake"];
+  const IDLE_FADE_MS = 30000; // very slow fade to black before the idle scan
+  const SCAN_STEP_S = 0.2; // one hex on/off every 200 ms, row by row across the grid
+  const SCAN_ON_FRACTION = 0.58;
   const XA = {
     sweep: null, sweepLive: false, cv: null, W: 0, H: 0, xs: null, ys: null, R: 0, sx: 0,
     rate: null, base: 0, scale: 1, heat: null, spark: null, decay: null, order: null, oi: 0, rip: [],
-    raf: 0, last: 0, spr: 0, idleRip: [], idleTarget: 0,
-    idleAnim: "raindrop", idleRoll: null, wasIdle: false, idleWanted: false, rainDrops: [], rainT: 0, rainE: null,
+    raf: 0, last: 0, spr: 0, idleRip: [], idleTarget: 0, idlePhase: "none", idleStart: 0, scanClock: 0,
+    idleAnim: "fadescan", idleRoll: null, wasIdle: false, idleWanted: false, rainDrops: [], rainT: 0, rainE: null,
     mTr: null, mE: null, snk: null, lastDraw: 0, flP: null, flS: null, flY0: null, flInv: 1, flameT: 0,
     calm: false,
   };
@@ -250,6 +253,55 @@ const ExpertMap = (() => {
   }
 
   const actTarget = i => (XA.rate ? Math.min(1, Math.max(0, (XA.rate[i] - XA.base) / XA.scale)) : 0);
+
+  function currentIdleMode() {
+    let k = XA.idleAnim;
+    if (k === "random") {
+      if (!XA.idleRoll) XA.idleRoll = IDLE_KINDS[(Math.random() * IDLE_KINDS.length) | 0];
+      k = XA.idleRoll;
+    }
+    return IDLE_KINDS.includes(k) ? k : "fadescan";
+  }
+
+  function clearActivityCanvas() {
+    if (!XA.cv) return;
+    const g = XA.cv.getContext("2d");
+    g.save();
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.clearRect(0, 0, XA.cv.width, XA.cv.height);
+    g.restore();
+  }
+
+  function leaveIdle() {
+    const was = XA.idlePhase;
+    XA.idlePhase = "none";
+    XA.scanClock = 0;
+    XA.idleWanted = false;
+    if (root) {
+      root.style.opacity = "1";
+      root.style.transition = "";
+    }
+    if (was !== "none") clearActivityCanvas();
+  }
+
+  function drawIdleScan(dt) {
+    if (!XA.cv) return;
+    const g = XA.cv.getContext("2d");
+    g.clearRect(0, 0, XA.W, XA.H);
+    const n = XA.heat.length;
+    if (!n) return;
+    XA.scanClock += dt || 0;
+    const i = Math.floor(XA.scanClock / SCAN_STEP_S) % n;
+    const phase = (XA.scanClock % SCAN_STEP_S) / SCAN_STEP_S;
+    if (phase < SCAN_ON_FRACTION) {
+      g.globalCompositeOperation = "source-over";
+      g.globalAlpha = 0.72;
+      g.fillStyle = heatAt(0.55);
+      actHex(g, XA.xs[i], XA.ys[i], XA.R * 0.92);
+      g.fill();
+      g.globalAlpha = 1;
+    }
+  }
 
   function actFeed(rates) {
     if (!XA.cv) return;
@@ -577,6 +629,37 @@ const ExpertMap = (() => {
 
   function actFrame(dt) {
     XA.lastDraw = performance.now();
+    if (XA.idlePhase === "fading") {
+      if (calm()) return false;
+      const now = performance.now();
+      const t = Math.min(1, (now - XA.idleStart) / IDLE_FADE_MS);
+      const fade = Math.max(0, 1 - t);
+      if (root) root.style.opacity = fade <= 0 ? "0" : fade.toFixed(3);
+      if (t >= 1) {
+        if (root) {
+          root.style.opacity = "1";
+          root.style.transition = "";
+          root.querySelectorAll("polygon").forEach(function (el) {
+            el.style.transition = "";
+            el.style.fillOpacity = "0";
+          });
+        }
+        XA.heat.fill(0);
+        XA.spark.fill(0);
+        XA.rip = [];
+        if (XA.wt) XA.wt.fill(0);
+        XA.sweep = null;
+        XA.idlePhase = "scan";
+        XA.scanClock = 0;
+        clearActivityCanvas();
+      }
+      return true;
+    }
+    if (XA.idlePhase === "scan") {
+      if (calm()) return false;
+      drawIdleScan(dt);
+      return true;
+    }
     const g = XA.cv.getContext("2d");
     const n = XA.heat.length, R = XA.R, rate = XA.rate;
     g.clearRect(0, 0, XA.W, XA.H);
@@ -703,12 +786,12 @@ const ExpertMap = (() => {
       XA.wasIdle = false;
     }
     if (idleNow && dt) {
-      const mode = (XA.idleAnim === "random" ? (XA.idleRoll || IDLE_KINDS[0]) : XA.idleAnim) || "raindrop";
+      const mode = currentIdleMode();
       if (mode === "snake") ripBusy = idleSnake(g, dt);
       else if (mode === "raining") ripBusy = idleRaining(g, dt);
       else if (mode === "flame") ripBusy = idleFlame(g, dt);
       else if (mode === "matrix") ripBusy = idleRaining(g, dt, RAIN_MATRIX);
-      else ripBusy = idleRaindrop(g, dt);
+      else ripBusy = false;
     } else if (!idleNow) {
       XA.idleRip = [];
       XA.idleTarget = 0;
@@ -739,6 +822,7 @@ const ExpertMap = (() => {
         XA.sweepLive = !!(pre && pre.live) && !generating;
         XA.idleWanted = false;
         if (generating && !map) {
+          leaveIdle();
           // no per-expert telemetry (llama.cpp, vLLM, Tensorfold, ...): synthesize
           // decode activity so a busy model still shows movement on the map
           const n = XA.heat.length;
@@ -753,6 +837,7 @@ const ExpertMap = (() => {
         }
         if (!generating || !map) {
           if (XA.sweepLive) {
+            leaveIdle();
             // prefill: no expert lookups yet; keep the base map visible and sweep a soft band
             XA.rate = null; XA.rip = []; // stale decode rates must not fire sparks during prefill
             if (!XA.sweep) XA.sweep = { inten: 0, bands: [] };
@@ -762,13 +847,41 @@ const ExpertMap = (() => {
             actKick();
             if (document.hidden || performance.now() - XA.lastDraw > 120) actFrame(0.25);
           } else {
+            const mode = currentIdleMode();
+            if (mode === "fadescan") {
+              actFeed(null);
+              XA.idleWanted = true;
+              if (calm()) {
+                if (root) {
+                  root.style.opacity = "1";
+                  root.querySelectorAll("polygon").forEach(function (el) {
+                    el.style.transition = "";
+                    el.style.fillOpacity = "0";
+                  });
+                }
+                clearActivityCanvas();
+                running = false;
+                return;
+              }
+              running = true;
+              if (XA.idlePhase === "none") {
+                XA.idlePhase = "fading";
+                XA.idleStart = performance.now();
+                if (root) {
+                  root.style.transition = "";
+                  root.style.opacity = "1";
+                }
+              }
+              actKick();
+              return;
+            }
             actFeed(null);
             XA.idleWanted = true;
             // keep the rAF loop alive so idle animation runs at display rate,
             // not at poll rate; the gated sync step is the throttled-tab fallback
             running = true;
             if (document.hidden || performance.now() - XA.lastDraw > 120) actFrame(0.25);
-            // idle: every hex fades on its own random clock — some faster than others
+            // legacy idle modes: every hex fades on its own random clock
             if (root) root.querySelectorAll("polygon").forEach(function (el) {
               if (el.style.fillOpacity !== "0") {
                 var dl = (Math.random() * 0.7).toFixed(2);
@@ -780,6 +893,7 @@ const ExpertMap = (() => {
           }
           return;
         }
+        leaveIdle();
         if (map.kind === "experts" && map.tier && map.recent && map.routed) {
           drawExpertMap(map);
         } else if (map.routed) {
@@ -807,6 +921,10 @@ const ExpertMap = (() => {
       if (XA.calm) {
         XA.spark.fill(0);
         XA.rip = [];
+        if (XA.idlePhase !== "none") {
+          leaveIdle();
+          if (root) root.style.opacity = "1";
+        }
         if (XA.cv) actFrame(0);
       } else if (XA.cv && !document.hidden) {
         running = true;
@@ -814,10 +932,14 @@ const ExpertMap = (() => {
       }
     },
     setIdleAnim(kind) {
-      XA.idleAnim = kind === "random" || IDLE_KINDS.includes(kind) ? kind : "raindrop";
-      if (kind === "random") XA.idleRoll = IDLE_KINDS[(Math.random() * IDLE_KINDS.length) | 0];
+      if (!kind || kind === "raindrop") kind = "fadescan";
+      XA.idleAnim = kind === "random" || IDLE_KINDS.includes(kind) ? kind : "fadescan";
+      XA.idleRoll = XA.idleAnim === "random"
+        ? IDLE_KINDS[(Math.random() * IDLE_KINDS.length) | 0] : null;
+      leaveIdle();
+      if (root) root.style.opacity = "1";
       XA.idleRip = []; XA.idleTarget = 0; XA.rainDrops = []; XA.rainT = 0; XA.mTr = null; XA.mE = null;
-      if (XA.cv && !document.hidden) { running = true; actKick(); }
+      if (XA.cv && !document.hidden && !calm()) { running = true; actKick(); }
     },
   };
   }

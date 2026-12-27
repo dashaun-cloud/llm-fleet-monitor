@@ -466,7 +466,7 @@ function applyUi(d){
   const sig=JSON.stringify(ui);
   const changed=sig!==uiSig;
   if(changed)uiSig=sig;
-  const kind=ui.hex_idle_prefill||'raindrop';
+  const kind=ui.hex_idle_prefill||'fadescan';
   const calm=!!ui.reduce_motion;
   cards.forEach(function(card){
     if(card.mapInstance&&card.mapInstance.setIdleAnim&&(changed||card.uiKind!==kind)){

@@ -22,7 +22,7 @@ public final class ConfigNorm {
             "aurora", "basalt", "ember", "midnight", "forest", "void", "daylight", "paper");
     public static final Set<Integer> UI_CHART_WINDOWS = Set.of(60, 180, 600, 3600, 43200);
     public static final List<String> HEX_IDLE_ANIMS =
-            List.of("raindrop", "raining", "flame", "matrix", "snake", "random");
+            List.of("fadescan", "raining", "flame", "matrix", "snake", "random");
 
     private ConfigNorm() {
     }
@@ -130,8 +130,8 @@ public final class ConfigNorm {
     }
 
     private static String hexAnim(Object v) {
-        String s = firstTruthy(v, "raindrop").strip().toLowerCase();
-        return HEX_IDLE_ANIMS.contains(s) ? s : "raindrop";
+        String s = firstTruthy(v, "fadescan").strip().toLowerCase();
+        return HEX_IDLE_ANIMS.contains(s) ? s : "fadescan";
     }
 
     public static Map<String, Object> normalizeEngine(Object ecfg) {
