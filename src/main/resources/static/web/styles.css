@@ -133,7 +133,7 @@ html{scrollbar-color:var(--border) var(--bg-deep)}
 .hex-wrap.map polygon.t3{fill:var(--hex-t3)}
 .hex-wrap.map polygon.miss{stroke:var(--hex-miss)}
 .hex-wrap.map polygon.off{fill:none;stroke:var(--hex-off);stroke-width:.8}
-.hex-cap{font-size:13px;color:var(--muted);margin:2px 0 10px;min-height:18px;letter-spacing:.02em}
+.hex-cap{font-size:13px;line-height:17px;color:var(--muted);margin:2px 0 6px;min-height:34px;letter-spacing:.02em}
 .contexts{border-top:1px solid color-mix(in srgb,var(--border) 55%,transparent);padding-top:10px}
 .contexts-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
 .contexts-title{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
@@ -175,10 +175,11 @@ html.ctx-reduce-motion .ctx-hex-wrap polygon.on{animation:none;fill-opacity:var(
   .fleet-shell{height:100vh;min-height:100vh;padding:16px 22px 24px;display:flex;flex-direction:column}
   .fleet{flex:1 1 auto;min-height:0;align-items:stretch;grid-auto-rows:minmax(min-content,1fr)}
   .model-card{display:flex;flex-direction:column;height:100%}
-  .hex-wrap{aspect-ratio:auto;flex:1 1 auto;min-height:220px}
+  .hex-wrap{aspect-ratio:auto;flex:1 1 auto;min-height:180px}
+  .contexts{min-height:190px}
 }
 @container (max-width:360px){
-  .card-model{font-size:18px}
+  .card-model{font-size:18px;min-height:2.5em}
   .card-engine{font-size:11px}
   .card-status{font-size:13px}
   .card-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
@@ -189,8 +190,8 @@ html.ctx-reduce-motion .ctx-hex-wrap polygon.on{animation:none;fill-opacity:var(
   .stream-vals{font-size:12px}
   .stream-state{font-size:10px;padding:1px 6px}
 }
-@container (max-width:280px){
-  .card-model{font-size:17px}
+@container (max-width:250px){
+  .card-model{font-size:17px;min-height:2.5em}
   .stat-val{font-size:17px}
   .contexts-title{font-size:12px}
 }
