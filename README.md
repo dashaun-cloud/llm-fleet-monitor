@@ -105,7 +105,7 @@ cf restage llm-fleet-monitor
 
 Keep secrets out of the repository. Engine URLs and the Zephyrus API key belong in Cloud Foundry environment variables set with `cf set-env`; values set there survive later pushes. The app starts with an empty fleet when no config exists, so the dashboard comes up even before the environment is populated.
 
-The manifest targets `dashaun-cloud/prod` on tetsube at `llm-fleet-monitor.dashaun.dev`. The app only reads engine state over HTTP and does not need a database binding.
+The manifest targets `dashaun-cloud/prod` on tetsube at `llm-fleet-monitor.dashaun.cloud`. The app only reads engine state over HTTP and does not need a database binding.
 
 ## How do releases and SLSA Build Level 3 provenance work?
 

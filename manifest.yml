@@ -3,7 +3,7 @@ applications:
     memory: 1G
     path: target/llm-fleet-monitor.jar
     routes:
-      - route: llm-fleet-monitor.dashaun.dev
+      - route: llm-fleet-monitor.dashaun.cloud
     buildpacks:
       - java_buildpack
     stack: cflinuxfs4
