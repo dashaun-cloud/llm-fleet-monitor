@@ -9,9 +9,13 @@
 
 **The short version:** llm-fleet-monitor is a Java 25 and Spring Boot dashboard for local LLM fleets. It shows one live card per engine with a MoE honeycomb map, engine status, active streams, and per-stream context meters. The page shell uses Spring Compose HTML, the app runs on Cloud Foundry, and releases use SLSA Build Level 3 provenance.
 
-![Screenshot of the llm-fleet-monitor local LLM fleet dashboard showing five model cards with MoE honeycomb maps and per-stream context meters](docs/social-preview.png)
+![Screenshot of the llm-fleet-monitor local LLM fleet dashboard showing six model cards with MoE honeycomb maps and per-stream context meters](docs/social-preview.png)
 
-*Figure 1. The llm-fleet-monitor fleet wall: five model cards with MoE honeycomb maps, active streams, and context meters.*
+*Figure 1. The llm-fleet-monitor fleet wall: six model cards with MoE honeycomb maps, active streams, and context meters.*
+
+![Animated capture of the fleet wall during a 32-stream decode sweep: honeycomb maps fire and context meters climb across all six cards](docs/fleet-activity.gif)
+
+*Figure 2. Sixteen seconds of live fleet activity while six engines decode at concurrency 32.*
 
 ## At a glance
 
@@ -174,7 +178,8 @@ The executable JAR embeds the CycloneDX SBOM at `META-INF/sbom/application.cdx.j
 - `.github/workflows`: test, SLSA release, and verified Cloud Foundry deploy workflows.
 - `scripts/verify-provenance.sh`: independent attestation verification helper.
 - `docs/blog-post.md`: first-pass build story covering the port, the mods, and the final version.
-- `docs/social-preview.png`: 1600x800 dashboard preview used in the README and as the repository social preview image. GitHub has no API for the social preview setting, so upload this file once under Settings > Social preview.
+- `docs/social-preview.png`: 1920x1080 dashboard preview used in the README and as the repository social preview image. GitHub has no API for the social preview setting, so upload this file once under Settings > Social preview.
+- `docs/fleet-activity.gif`: 1280x720 animated capture of the fleet wall, shown as Figure 2 in the README.
 
 Maven builds resolve `google-maven` and `jetbrains-compose-dev` repositories directly for local development, and through proxy repositories of the same names in the tetsube Nexus `maven-public` group in CI. The `spring-compose-html-webmvc:0.1.0` artifact is hosted in tetsube Nexus `maven-releases`.
 

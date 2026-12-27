@@ -43,6 +43,14 @@ I changed the product to one fleet wall. Each configured engine gets one card. E
 
 Basalt, Strata, and llama.cpp expose slots, so their cards list every stream with used and total context tokens. vLLM and Tensorfold expose active counts and aggregate KV usage. Ollama exposes a context cap but no active stream count or used tokens. The UI shows the facts each engine provides and labels what it does not provide.
 
+![The llm-fleet-monitor fleet wall with six engine cards busy during a decode sweep, each card carrying a MoE honeycomb map and live context meters](docs/social-preview.png)
+
+*Figure 1. The fleet wall during a 32-stream decode sweep: six engines busy, honeycomb maps firing, and context meters climbing.*
+
+![Animated capture of the same fleet wall: honeycomb maps fire and stream counts change across sixteen seconds of live decoding](docs/fleet-activity.gif)
+
+*Figure 2. Sixteen seconds of live fleet activity while all six engines decode at concurrency 32.*
+
 ## How does the Spring and Compose HTML UI work?
 
 I used [Fullstack rendering with Spring and Compose HTML](https://spring.io/blog/2026/12/08/fullstack-rendering-with-spring-and-compose-html) as the guide for the page layer. The Spring team published that post on December 8, 2026. The project is still a SNAPSHOT, but it works for this dashboard.
@@ -60,7 +68,7 @@ The UI changed a lot after the first working port.
 - Each card gets its own `ExpertMap` instance. An early singleton map could only drive one honeycomb at a time. The new factory lets every card animate independently.
 - I added a reusable context meter for each stream. The meter uses the same hex language as the honeycomb and shows used tokens, capacity, and percent.
 - The status line moved to its own row above the model title. A long model name such as qwen4-35b-a3b-unbound-basalt no longer breaks when the status text changes.
-- The fleet fits five cards on one row at desktop widths and fills the viewport height. Cards stretch to equal heights, and the header, honeycomb, caption, and Contexts rows align across the row.
+- The fleet fits six cards on one row at desktop widths and fills the viewport height. Cards stretch to equal heights, and the header, honeycomb, caption, and Contexts rows align across the row.
 - The layout adapts from wide desktop to tablet and phone widths. Mobile cards stack in one column and keep the stats and stream meters readable.
 - The idle honeycomb behavior changed. An idle map fades to black over 30 seconds. Then random hex drips fall from the top of the map to the bottom.
 - Busy engines without expert telemetry, such as vLLM and Tensorfold, show synthetic honeycomb activity. The caption states that the activity is synthetic.
