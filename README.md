@@ -1,4 +1,4 @@
-# llm-fleet-monitor
+# llm-fleet-monitor: MoE honeycomb dashboard for local LLM fleets
 
 ![Java](https://img.shields.io/badge/Java-25-blue)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.1.1-6DB33F)
@@ -9,9 +9,22 @@
 
 ![llm-fleet-monitor fleet dashboard](docs/social-preview.png)
 
+**The short version:** llm-fleet-monitor is a Java 25 and Spring Boot dashboard for local LLM fleets. It shows one live card per engine with a MoE honeycomb map, engine status, active streams, and per-stream context meters. The page shell uses Spring Compose HTML, the app runs on Cloud Foundry, and releases use SLSA Build Level 3 provenance.
+
+## At a glance
+
+| | |
+| --- | --- |
+| Live dashboard | https://llm-fleet-monitor.dashaun.cloud |
+| Source | https://github.com/dashaun-cloud/llm-fleet-monitor |
+| Build story | [Building llm-fleet-monitor](docs/blog-post.md) |
+| UI | Spring Compose HTML (Kotlin), Spring Boot 4.2.1.1, Java 25 |
+| Deployment | Cloud Foundry, Java buildpack, cflinuxfs4, SLSA Build Level 3 |
+| License | Apache 2.0; GRiM llm-monitor MIT notice in THIRD_PARTY_NOTICES.md |
+
 ## What is llm-fleet-monitor?
 
-llm-fleet-monitor is a single wall-mounted-style dashboard for every local LLM engine in a fleet. Each configured engine gets one live card with its model state, decode and prefill speed, queue depth, MoE honeycomb activity map, active stream count, and context meters for every stream the engine exposes.
+llm-fleet-monitor is a single wall-mounted-style dashboard for every local LLM engine in a fleet. Each configured engine gets one live card with its model state, decode and prefill speed, queue depth, MoE honeycomb activity map, active stream count, and context meters for every stream the engine exposes. Read the build story in [docs/blog-post.md](docs/blog-post.md).
 
 It is the Java 25 and Spring Boot port of the GRiM `llm-monitor` idea, narrowed to the fleet view:
 
@@ -137,15 +150,47 @@ The executable JAR embeds the CycloneDX SBOM at `META-INF/sbom/application.cdx.j
 - `manifest.yml`: Cloud Foundry manifest for tetsube `dashaun-cloud/prod`.
 - `.github/workflows`: test, SLSA release, and verified Cloud Foundry deploy workflows.
 - `scripts/verify-provenance.sh`: independent attestation verification helper.
+- `docs/blog-post.md`: first-pass build story covering the port, the mods, and the final version.
 - `docs/social-preview.png`: 1600x800 dashboard preview used in the README and as the repository social preview image. GitHub has no API for the social preview setting, so upload this file once under Settings > Social preview.
 
 Maven builds resolve `google-maven` and `jetbrains-compose-dev` repositories directly for local development, and through proxy repositories of the same names in the tetsube Nexus `maven-public` group in CI. The `spring-compose-html-webmvc:0.1.0` artifact is hosted in tetsube Nexus `maven-releases`.
+
+## Frequently asked questions
+
+### What is llm-fleet-monitor?
+
+llm-fleet-monitor is a Java 25 and Spring Boot dashboard for a local LLM fleet. It renders one live card per engine with a MoE honeycomb map, active streams, and context meters for every stream the engine exposes.
+
+### Does it store metrics history or draw charts?
+
+No. Grafana LGTM stores metrics history and dashboards for the fleet. llm-fleet-monitor keeps only the live fleet view and exposes `/api/state` for the browser poll loop.
+
+### Which engines expose per-stream context?
+
+Basalt, Strata, and llama.cpp expose slots, so the dashboard lists every stream with used and total context tokens. vLLM and Tensorfold expose the active stream count and aggregate KV usage. Ollama exposes only the context cap.
+
+### Can it run on Cloud Foundry?
+
+Yes. The repository includes a Cloud Foundry manifest, honors the `PORT` variable, reads configuration from `LLM_FLEET_CONFIG`, and deploys through the shared verified SLSA workflow.
+
+### Does it show which agent is using each model?
+
+Not yet. The engine APIs do not report caller identity. AgentRouter metrics carry app and agent labels for each model, and those labels can support a later feature.
 
 ## Inspired by GRiM llm-monitor
 
 This project exists because of the original [GRiM llm-monitor](http://grim.futile.net:3000/GRiM/llm-monitor) Python dashboard, written by subaru4wd. Its live engine polling model, normalized engine adapters, layout ideas, and MoE expert map inspired and formed the base for this Java and Spring Boot port. The original repository remains the reference implementation; this project narrows the UI to the fleet honeycomb and context stream views.
 
 The original GRiM `llm-monitor` is distributed under the MIT License. Its copyright and permission notice are preserved in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md), together with attribution for the Basalt expert map behavior adapted into `expert_map.js`.
+
+## Links
+
+- [Live dashboard](https://llm-fleet-monitor.dashaun.cloud)
+- [Build story blog post](docs/blog-post.md)
+- [Fullstack rendering with Spring and Compose HTML](https://spring.io/blog/2026/12/08/fullstack-rendering-with-spring-and-compose-html)
+- [Original GRiM llm-monitor](http://grim.futile.net:3000/GRiM/llm-monitor)
+- [AI Infrastructure on dashaun.cloud](https://dashaun.cloud/environments/ai-infrastructure.html)
+- [Source repository](https://github.com/dashaun-cloud/llm-fleet-monitor)
 
 ## License
 
