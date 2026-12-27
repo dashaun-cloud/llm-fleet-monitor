@@ -275,6 +275,30 @@ class AdaptersTest {
     }
 
     @Test
+    void tensorfoldFallsBackToHealthConnectionsWhenGaugesReadZero() throws Exception {
+        StubFetcher f = new StubFetcher();
+        String base = "http://x:8888";
+        // TensorFold 1.4.2 leaves both gauges at 0 mid-decode; health live
+        // carries the real stream counts.
+        f.text.put(base + "/metrics", """
+                tensorfold:requests_running 0
+                tensorfold:requests_waiting 0
+                tensorfold:generation_tokens_running 626
+                """);
+        f.json.put(base + "/health", Map.of(
+                "status", "ok", "model", "DeepSeek-V4.1-Flash-1214",
+                "live", Map.of("connections", 15.0, "waiting", 11.0,
+                        "decode_tokens_per_second", 80.5,
+                        "prefill_tokens_per_second", 0.0)));
+        EngineState st = new TensorfoldAdapter(f)
+                .collect(Map.of("name", "tf", "url", base), 1000.0);
+        assertEquals(15, st.requests.running);
+        assertEquals(11, st.requests.waiting);
+        Map<String, Object> sm = (Map<String, Object>) st.details.get("speed_meta");
+        assertEquals(true, sm.get("decode_live"));
+    }
+
+    @Test
     void tensorfoldIdleLiveZeroShowsZeroNotCumulative() throws Exception {
         StubFetcher f = new StubFetcher();
         String base = "http://x:8888";

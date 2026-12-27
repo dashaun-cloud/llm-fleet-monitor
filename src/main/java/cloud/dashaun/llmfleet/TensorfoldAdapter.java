@@ -76,6 +76,19 @@ public class TensorfoldAdapter {
         // requests / batching
         st.requests.running = (int) sumLong(m, "tensorfold:requests_running");
         st.requests.waiting = (int) sumLong(m, "tensorfold:requests_waiting");
+        // TensorFold 1.4.2 keeps the requests_running and requests_waiting
+        // gauges at 0 through a decode burst while /health live.connections
+        // tracks the open streams, so fall back to health when the gauges
+        // read quiet.
+        Double liveConn = Json.dbl(live.get("connections"));
+        Double liveWait = Json.dbl(live.get("waiting"));
+        if (st.requests.running == 0 && liveConn != null && liveConn > 0) {
+            st.requests.running = liveConn.intValue();
+        }
+        if ((st.requests.waiting == null || st.requests.waiting == 0)
+                && liveWait != null && liveWait > 0) {
+            st.requests.waiting = liveWait.intValue();
+        }
         st.details.put("generation_tokens_running", sumLong(m, "tensorfold:generation_tokens_running"));
         st.details.put("lanes", PromParser.first(m, "tensorfold:lanes"));
 
