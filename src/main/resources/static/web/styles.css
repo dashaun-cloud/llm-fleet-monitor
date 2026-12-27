@@ -151,6 +151,12 @@ html.ctx-reduce-motion .ctx-hex-wrap polygon.on{animation:none;fill-opacity:var(
   0%,100%{fill-opacity:calc(var(--base) * 0.86)}
   50%{fill-opacity:calc(min(0.9,var(--base) * 1.14 + 0.05))}
 }
+@media (min-width:1360px){
+  .fleet-shell{height:100vh;min-height:100vh;padding:16px 22px 24px;display:flex;flex-direction:column}
+  .fleet{flex:1 1 auto;min-height:0;align-items:stretch;grid-auto-rows:minmax(min-content,1fr)}
+  .model-card{display:flex;flex-direction:column;height:100%}
+  .hex-wrap{aspect-ratio:auto;flex:1 1 auto;min-height:220px}
+}
 @container (max-width:330px){
   .card-model{font-size:18px}
   .card-engine{font-size:11px}

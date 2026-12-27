@@ -403,10 +403,15 @@ function updateCard(card,e){
   card.refs.queue.textContent=online?(disp.queue!=null?String(disp.queue):'—'):'—';
   card.refs.active.textContent=online&&disp.active_streams!=null?String(disp.active_streams):'—';
 
+  const hasMap=!!disp.experts_map;
+  const activeStreams=typeof disp.active_streams==='number'?disp.active_streams:0;
+  const generating=online&&(!!disp.decode_live||status==='generating'||status==='busy'
+    ||(!hasMap&&status!=='thinking'&&activeStreams>0));
+  const prefill=online&&!generating&&(!!disp.prefill_live||status==='thinking');
   try{
     const ref=(disp.engine_type==='llamacpp')?1000:6000;
-    card.mapHandle.feed(disp.experts_map,!!disp.decode_live,{
-      live:!!disp.prefill_live,
+    card.mapHandle.feed(disp.experts_map,generating,{
+      live:prefill,
       tok_s:disp.prefill_tok_s,
       ref:ref
     });
@@ -416,8 +421,10 @@ function updateCard(card,e){
     card.refs.hexcap.textContent=disabled?'Engine disabled':'Engine offline';
   }else if(disp.experts_slots!=null){
     card.refs.hexcap.textContent=Number(disp.experts_slots).toLocaleString()+' experts in VRAM';
-  }else if(disp.experts_map){
+  }else if(hasMap){
     card.refs.hexcap.textContent='MoE expert map · live routing';
+  }else if(generating){
+    card.refs.hexcap.textContent='MoE activity · synthetic (no expert telemetry)';
   }else{
     card.refs.hexcap.textContent='No expert routing telemetry';
   }
@@ -457,11 +464,19 @@ function applyUi(d){
   const ui=d.ui||{};
   document.documentElement.classList.toggle('ctx-reduce-motion',!!ui.reduce_motion);
   const sig=JSON.stringify(ui);
-  if(sig===uiSig)return;
-  uiSig=sig;
+  const changed=sig!==uiSig;
+  if(changed)uiSig=sig;
   const kind=ui.hex_idle_prefill||'raindrop';
+  const calm=!!ui.reduce_motion;
   cards.forEach(function(card){
-    if(card.mapInstance&&card.mapInstance.setIdleAnim)card.mapInstance.setIdleAnim(kind);
+    if(card.mapInstance&&card.mapInstance.setIdleAnim&&(changed||card.uiKind!==kind)){
+      card.uiKind=kind;
+      card.mapInstance.setIdleAnim(kind);
+    }
+    if(card.mapInstance&&card.mapInstance.setCalm&&(changed||card.uiCalm!==calm)){
+      card.uiCalm=calm;
+      card.mapInstance.setCalm(calm);
+    }
   });
 }
 

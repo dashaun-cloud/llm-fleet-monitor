@@ -53,7 +53,9 @@ const ExpertMap = (() => {
     raf: 0, last: 0, spr: 0, idleRip: [], idleTarget: 0,
     idleAnim: "raindrop", idleRoll: null, wasIdle: false, idleWanted: false, rainDrops: [], rainT: 0, rainE: null,
     mTr: null, mE: null, snk: null, lastDraw: 0, flP: null, flS: null, flY0: null, flInv: 1, flameT: 0,
+    calm: false,
   };
+  const calm = () => XA.calm || still();
 
   function layoutForCols(c, N, W, H, g = 2, pad = 0) {
     const r = N / c;
@@ -72,7 +74,7 @@ const ExpertMap = (() => {
     if (N === MAP_CELLS) {
       const aspect = W / Math.max(1, H);
       /* Square sidebar panel: 24×24 block (Basalt uses 36×16 in a tall column). */
-      if (aspect >= 0.72 && aspect <= 1.38) {
+      if (aspect >= 0.9 && aspect <= 1.38) {
         const sq = layoutForCols(24, N, W, H, g, pad);
         if (sq.w >= 3 && sq.usedW <= W + 1 && sq.usedH <= H + 1) return sq;
       }
@@ -150,16 +152,15 @@ const ExpertMap = (() => {
     if (!root) return false;
     const W = root.clientWidth;
     if (!W) return false;
-    // Fleet cards resize as the grid reflows, so always let the CSS
-    // aspect-ratio define the box and recompute the hex layout from it
-    // instead of locking the first build's cell size.
-    if (root.style.height) root.style.height = "";
+    // The box size comes from CSS (fixed aspect ratio on narrow screens,
+    // flex-filled card height on wide screens), so recompute the layout from
+    // the current client height instead of locking the first build's cells.
     const H0 = root.clientHeight;
     if (!H0) return false;
     const lay = mapLayout(N, W, H0, 1, pad);
     if (!(lay.w >= 3)) return false;
     const H = Math.ceil(lay.usedH);
-    const key = `${N}|${W}x${H}|${pad}`;
+    const key = `${N}|${W}x${H0}|${H}|${pad}`;
     if (key === mapKey) return true;
     mapKey = key;
     const { c, r, w, h } = lay;
@@ -199,7 +200,6 @@ const ExpertMap = (() => {
       XA.cl = cl; XA.ring = ring;
     }
     snapMap();
-    root.style.height = H + "px";
     root.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${p}</svg><canvas class="act" aria-hidden="true"></canvas>`;
     actGeom(root.querySelector("canvas.act"), W, H, xs, ys, h / 2, sx);
     easeMap();
@@ -258,7 +258,7 @@ const ExpertMap = (() => {
       XA.rip = [];
       // keep looping while anything is still bright so the canvas fades out
       running = XA.heat.some(h => h > 0.01) || XA.spark.some(s => s > 0.01);
-      if (still()) { XA.heat.fill(0); XA.spark.fill(0); actFrame(0); return; }
+      if (calm()) { XA.heat.fill(0); XA.spark.fill(0); actFrame(0); return; }
       actKick();
       return;
     }
@@ -269,7 +269,7 @@ const ExpertMap = (() => {
     XA.scale = Math.max(1, (all.length ? all[Math.min(all.length - 1, Math.floor(all.length * 0.97))] : 0) - XA.base);
     XA.spr = on.reduce((a, b) => a + b, 0);
     running = XA.spr > 0;
-    if (still()) {
+    if (calm()) {
       for (let i = 0; i < XA.heat.length; i++) XA.heat[i] = actTarget(i);
       XA.spark.fill(0);
       actFrame(0);
@@ -280,8 +280,8 @@ const ExpertMap = (() => {
 
   function actKick() {
     if (document.hidden) return;
-    if (XA.raf || still()) {
-      if (still() && XA.cv) actFrame(0);
+    if (XA.raf || calm()) {
+      if (calm() && XA.cv) actFrame(0);
       return;
     }
     XA.last = performance.now();
@@ -580,10 +580,10 @@ const ExpertMap = (() => {
     const g = XA.cv.getContext("2d");
     const n = XA.heat.length, R = XA.R, rate = XA.rate;
     g.clearRect(0, 0, XA.W, XA.H);
-    const up = 1 - Math.exp(-dt / 0.25);
-    const down = 1 - Math.exp(-dt / 1.4);
-    const fade = Math.exp(-dt / 0.28);
-    const k = rate && XA.spr > 0 ? Math.min(1, 70 / XA.spr) : 0;
+    const up = 1 - Math.exp(-dt / 0.45);
+    const down = 1 - Math.exp(-dt / 1.6);
+    const fade = Math.exp(-dt / 0.55);
+    const k = rate && XA.spr > 0 ? Math.min(1, 18 / XA.spr) : 0;
     let busy = false;
     for (let i = 0; i < n; i++) {
       const t = actTarget(i);
@@ -591,42 +591,41 @@ const ExpertMap = (() => {
       if (dt) h += (t - h) * (t > h ? up : down * XA.decay[i]);
       XA.heat[i] = h;
       let s = XA.spark[i] * (dt ? fade : 1);
-      if (dt && k && rate[i] > 0 && Math.random() < rate[i] * k * dt) {
-        s = 1;
-        if (t > 0.6 && XA.rip.length < 10 && Math.random() < 0.12) XA.rip.push({ i, a: 0 });
+      if (dt && k && !XA.calm && rate[i] > 0 && Math.random() < rate[i] * k * dt) {
+        s = 0.7;
+        if (t > 0.6 && XA.rip.length < 6 && Math.random() < 0.08) XA.rip.push({ i, a: 0 });
       }
       XA.spark[i] = s;
       if (XA.wt) XA.wt[i] -= XA.wt[i] * (down * XA.decay[i]);
       const v = Math.max(h, s * 0.9);
       if (v > 0.01) busy = true;
       if (v < 0.04) continue;
-      const col = heatAt(0.3 + 0.56 * Math.min(1, h + s * 0.45));
+      const col = heatAt(0.28 + 0.44 * Math.min(1, h * 0.85 + s * 0.3));
       g.globalCompositeOperation = "source-over";
-      g.globalAlpha = Math.min(1, v * 1.15);
+      g.globalAlpha = Math.min(0.82, v * 0.9);
       g.fillStyle = col;
       actHex(g, XA.xs[i], XA.ys[i], R * 0.96);
       g.fill();
-      g.globalCompositeOperation = "lighter";
-      if (s > 0.3) {
-        g.globalAlpha = (s - 0.3) * 0.8;
-        g.fillStyle = heatAt(0.92);
-        actHex(g, XA.xs[i], XA.ys[i], R * 0.5);
+      if (s > 0.25) {
+        g.globalAlpha = (s - 0.2) * 0.35;
+        g.fillStyle = heatAt(0.66);
+        actHex(g, XA.xs[i], XA.ys[i], R * 0.42);
         g.fill();
       }
-      if (v > 0.5) {
-        g.globalAlpha = (v - 0.5) * 0.3;
+      if (v > 0.55) {
+        g.globalAlpha = (v - 0.55) * 0.12;
         g.fillStyle = col;
-        actHex(g, XA.xs[i], XA.ys[i], R * 2);
+        actHex(g, XA.xs[i], XA.ys[i], R * 1.7);
         g.fill();
       }
     }
-    g.globalCompositeOperation = "lighter";
+    g.globalCompositeOperation = "source-over";
     g.lineWidth = 1;
     XA.rip = XA.rip.filter(r => (r.a += dt / 0.9) < 1);
     for (const r of XA.rip) {
-      g.globalAlpha = 0.28 * (1 - r.a) * (1 - r.a);
-      g.strokeStyle = heatAt(0.7 + 0.16 * (1 - r.a));
-      actHex(g, XA.xs[r.i], XA.ys[r.i], R * (1.1 + r.a * 2.4));
+      g.globalAlpha = 0.16 * (1 - r.a) * (1 - r.a);
+      g.strokeStyle = heatAt(0.5 + 0.12 * (1 - r.a));
+      actHex(g, XA.xs[r.i], XA.ys[r.i], R * (1.1 + r.a * 2.2));
       g.stroke();
     }
     if (XA.wt) {
@@ -634,7 +633,7 @@ const ExpertMap = (() => {
       for (let i = 0; i < n; i++) {
         const w = XA.wt[i];
         if (w < 0.04) continue;
-        g.globalAlpha = Math.min(1, w * 1.25);
+        g.globalAlpha = Math.min(0.75, w * 0.95);
         g.fillStyle = heatAt(0.15 + 0.35 * Math.min(1, w));
         actHex(g, XA.xs[i], XA.ys[i], R * 0.96);
         g.fill();
@@ -650,7 +649,7 @@ const ExpertMap = (() => {
         if (XA.sweepLive && dt) {
           s.next = (s.next || 0) - dt;
           if (s.next <= 0) {
-            s.next = 0.5 + Math.random() * 0.5;
+            s.next = 0.75 + Math.random() * 0.75;
             const bh = 0.75 + 0.5 * Math.random();
             const bandH = 5 * rowSy * bh;
             const wobAmp = 0.2 + 0.25 * Math.random(); // coherent enough that crossings truly overlap
@@ -681,11 +680,11 @@ const ExpertMap = (() => {
             }
           }
           for (let i = 0; i < n; i++) {
-            const v = XA.wv[i] * (0.6 + 0.4 * Math.random());
+            const v = XA.wv[i] * (0.65 + 0.35 * Math.random());
             if (v < 0.03) continue;
-            g.globalAlpha = Math.min(1, v * 1.6);
-            // single bands peak mid-blue; overlapping bands jump to bright blue (cap 0.9, never white)
-            g.fillStyle = heatAt(Math.min(0.9, 0.28 + 0.5 * Math.min(1, v) + Math.max(0, v - 1) * 0.6));
+            g.globalAlpha = Math.min(0.8, v * 1.2);
+            // softens prefill bands so continuous prefill stays readable instead of flashing
+            g.fillStyle = heatAt(Math.min(0.68, 0.25 + 0.38 * Math.min(1, v) + Math.max(0, v - 1) * 0.35));
             actHex(g, XA.xs[i], XA.ys[i], R * 0.96);
             g.fill();
           }
@@ -740,29 +739,26 @@ const ExpertMap = (() => {
         XA.sweepLive = !!(pre && pre.live) && !generating;
         XA.idleWanted = false;
         if (generating && !map) {
-          // no per-expert telemetry (llama.cpp): synthesize decode activity —
-          // random hexes fire at decode-like rates so the grid sparkles
+          // no per-expert telemetry (llama.cpp, vLLM, Tensorfold, ...): synthesize
+          // decode activity so a busy model still shows movement on the map
           const n = XA.heat.length;
           const rates = new Array(n);
-          const active = Math.max(4, Math.round(n * (0.12 + Math.random() * 0.16)));
+          const active = Math.max(4, Math.round(n * (0.08 + Math.random() * 0.10)));
           const idx = new Set();
           while (idx.size < active) idx.add((Math.random() * n) | 0);
-          for (let i = 0; i < n; i++) rates[i] = idx.has(i) ? (1.0 + Math.random() * 4.0) : 0;
+          for (let i = 0; i < n; i++) rates[i] = idx.has(i) ? (0.8 + Math.random() * 3.0) : 0;
           actFeed(rates);
           if (document.hidden || performance.now() - XA.lastDraw > 120) actFrame(0.25);
           return;
         }
         if (!generating || !map) {
           if (XA.sweepLive) {
-            // prefill: no expert lookups yet — sweep a reading band across the dark grid
-            XA.rate = null; XA.rip = []; // stale decode rates must not fire white sparks during prefill
-            if (root) root.querySelectorAll("polygon").forEach(function (el) {
-              if (el.style.opacity !== "0") { el.style.transition = ""; el.style.opacity = "0"; }
-            });
+            // prefill: no expert lookups yet; keep the base map visible and sweep a soft band
+            XA.rate = null; XA.rip = []; // stale decode rates must not fire sparks during prefill
             if (!XA.sweep) XA.sweep = { inten: 0, bands: [] };
-            XA.sweep.inten = Math.max(0.3, Math.min(1, (Number(pre.tok_s) || 0) / (pre.ref || 6000)));
+            XA.sweep.inten = Math.max(0.15, Math.min(0.75, (Number(pre.tok_s) || 0) / (pre.ref || 6000)));
             running = true;
-            if (still()) { actFrame(0); return; }
+            if (calm()) { actFrame(0); return; }
             actKick();
             if (document.hidden || performance.now() - XA.lastDraw > 120) actFrame(0.25);
           } else {
@@ -806,6 +802,17 @@ const ExpertMap = (() => {
     // dedupes; reading clientWidth inside forces layout so the new width is seen.
     reflow() { if (root) buildMap(MAP_CELLS); },
     refreshTheme() { loadHeatFromTheme(); if (XA.cv) actFrame(0); },
+    setCalm(on) {
+      XA.calm = !!on;
+      if (XA.calm) {
+        XA.spark.fill(0);
+        XA.rip = [];
+        if (XA.cv) actFrame(0);
+      } else if (XA.cv && !document.hidden) {
+        running = true;
+        actKick();
+      }
+    },
     setIdleAnim(kind) {
       XA.idleAnim = kind === "random" || IDLE_KINDS.includes(kind) ? kind : "raindrop";
       if (kind === "random") XA.idleRoll = IDLE_KINDS[(Math.random() * IDLE_KINDS.length) | 0];
