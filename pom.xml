@@ -7,15 +7,15 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.2.1</version>
+    <version>4.2.1.1</version>
     <relativePath/>
   </parent>
 
-  <groupId>ai.dashaun</groupId>
-  <artifactId>llm-monitor-java</artifactId>
-  <version>0.1.0</version>
-  <name>llm-monitor-java</name>
-  <description>Java 25 + Spring Boot port of the GRiM llm-monitor dashboard</description>
+  <groupId>cloud.dashaun</groupId>
+  <artifactId>llm-fleet-monitor</artifactId>
+  <version>0.0.1-SNAPSHOT</version>
+  <name>llm-fleet-monitor</name>
+  <description>Fleet dashboard for local LLM engines: MoE honeycomb activity and live context streams</description>
 
   <properties>
     <java.version>25</java.version>
@@ -24,8 +24,9 @@
   </properties>
 
   <repositories>
-    <!-- Ids must stay google-maven / jetbrains-compose-dev: the user's
-         settings.xml mirrors everything else to the tetsube Nexus. -->
+    <!-- Ids must stay google-maven / jetbrains-compose-dev: the local
+         settings.xml mirrors other repositories to the tetsube Nexus, and CI
+         mirrors these into Nexus proxies of the same names. -->
     <!-- androidx.compose.runtime:runtime-desktop -->
     <repository>
       <id>google-maven</id>
@@ -52,16 +53,16 @@
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc</artifactId>
     </dependency>
-    <!-- Built from ~/fun/GRiM/spring-compose-html and installed into the local repo;
-         Maven resolves it from there before any remote repository. -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-actuator</artifactId>
+    </dependency>
+    <!-- Published to tetsube Nexus maven-releases from the local
+         spring-compose-html build (0.1.0). -->
     <dependency>
       <groupId>org.springframework.experimental</groupId>
       <artifactId>spring-compose-html-webmvc</artifactId>
-      <version>0.1.0-SNAPSHOT</version>
-    </dependency>
-    <dependency>
-      <groupId>org.xerial</groupId>
-      <artifactId>sqlite-jdbc</artifactId>
+      <version>0.1.0</version>
     </dependency>
 
     <dependency>
@@ -77,7 +78,32 @@
   </dependencies>
 
   <build>
+    <!-- Version comes from git (see .mvn/maven-git-versioning-extension.xml), so keep the jar name stable for manifest.yml -->
+    <finalName>${project.artifactId}</finalName>
     <plugins>
+      <plugin>
+        <groupId>org.cyclonedx</groupId>
+        <artifactId>cyclonedx-maven-plugin</artifactId>
+      </plugin>
+      <plugin>
+        <groupId>io.github.git-commit-id</groupId>
+        <artifactId>git-commit-id-maven-plugin</artifactId>
+        <configuration>
+          <failOnNoGitDirectory>false</failOnNoGitDirectory>
+        </configuration>
+      </plugin>
+      <plugin>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-maven-plugin</artifactId>
+        <executions>
+          <execution>
+            <goals>
+              <goal>build-info</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
+
       <!-- Kotlin first (process-sources), then javac against its output: the Java
            controllers call the Kotlin page code. The compose and html-lowering
            compiler plugins are applied by the compiler via ServiceLoader from the
@@ -162,11 +188,6 @@
             </goals>
           </execution>
         </executions>
-      </plugin>
-
-      <plugin>
-        <groupId>org.springframework.boot</groupId>
-        <artifactId>spring-boot-maven-plugin</artifactId>
       </plugin>
     </plugins>
   </build>

@@ -1,0 +1,14 @@
+applications:
+  - name: llm-fleet-monitor
+    memory: 512M
+    path: target/llm-fleet-monitor.jar
+    routes:
+      - route: llm-fleet-monitor.dashaun.dev
+    buildpacks:
+      - java_buildpack
+    stack: cflinuxfs4
+    health-check-type: http
+    health-check-http-endpoint: /actuator/health/readiness
+    env:
+      BP_JAVA_VERSION: "25"
+      JBP_CONFIG_OPEN_JDK_JRE: '{ jre: { version: 25.+ } }'

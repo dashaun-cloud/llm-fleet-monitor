@@ -1,0 +1,36 @@
+name: release
+
+# Push a tag like v1.2.3. Delegates to the central isolated SLSA Build Level 3
+# reusable workflow in dashaun-cloud/.github.
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release, for example v1.2.3"
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    uses: dashaun-cloud/.github/.github/workflows/slsa-maven-release.yml@v1.7
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+      packages: write
+    with:
+      tag: ${{ inputs.tag || github.ref_name }}
+      java-version: "25"
+      version-mode: git-extension
+      nexus-release-repo: ${{ vars.NEXUS_RELEASE_REPO || 'maven-releases' }}
+      dtrack-url: ${{ vars.DTRACK_URL || 'https://dependencytrack.dashaun.cloud' }}
+    secrets: inherit

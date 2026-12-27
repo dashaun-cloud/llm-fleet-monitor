@@ -9,7 +9,7 @@
     <array>
         <string>/Users/dashaun/.sdkman/candidates/java/current/bin/java</string>
         <string>-jar</string>
-        <string>/Users/dashaun/fun/GRiM/llm-monitor-java/target/llm-monitor-java-0.1.0.jar</string>
+        <string>/Users/dashaun/fun/GRiM/llm-monitor-java/target/llm-fleet-monitor.jar</string>
         <string>--port</string>
         <string>8420</string>
     </array>

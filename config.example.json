@@ -1,26 +1,16 @@
 {
   "listen_port": 0,
   "poll_interval_s": 0.25,
-  "background_poll_interval_s": 2.0,
   "ui_refresh_ms": 250,
-  "retention_hours": 72,
-  "display_engine": "kintsugi-basalt",
   "engines": [
     {"name": "kintsugi-basalt", "type": "basalt", "url": "http://kintsugi:8000"},
-    {"name": "juice-ollama", "type": "ollama", "url": "http://127.0.0.1:11434"},
-    {"name": "traveler-ollama", "type": "ollama", "url": "http://traveler:11434"},
-    {"name": "zephyrus-vllm", "type": "vllm", "url": "http://zephyrus:8000", "api_key": "sk-zephyrus-REPLACE"},
+    {"name": "zephyrus-basalt", "type": "basalt", "url": "http://zephyrus:8000", "api_key": "sk-zephyrus-REPLACE"},
     {"name": "amd-halo-vllm", "type": "vllm", "url": "http://amd-halo:8000"},
     {"name": "spark-deepseek", "type": "tensorfold", "url": "http://spark-dc25:8888"},
     {"name": "spark-glm", "type": "tensorfold", "url": "http://spark-b7da:8888"}
   ],
   "ui": {
-    "theme": "aurora",
-    "default_chart_window_s": 60,
     "reduce_motion": false,
-    "temp_unit": "celsius",
-    "hex_idle_prefill": "raindrop",
-    "hex_idle_ctx": "raindrop",
-    "dashboard_mode": "standard"
+    "hex_idle_prefill": "raindrop"
   }
 }

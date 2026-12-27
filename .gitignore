@@ -1,4 +1,6 @@
-target/
+/target/
+.env
+.git-versioned-pom.xml
 config.json
 *.log
 .DS_Store
