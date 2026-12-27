@@ -1,6 +1,6 @@
 applications:
   - name: llm-fleet-monitor
-    memory: 512M
+    memory: 1G
     path: target/llm-fleet-monitor.jar
     routes:
       - route: llm-fleet-monitor.dashaun.dev
