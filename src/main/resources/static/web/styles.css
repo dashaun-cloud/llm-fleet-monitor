@@ -29,7 +29,7 @@ body{
   padding-bottom:12px;margin-bottom:16px;
   border-bottom:1px solid color-mix(in srgb,var(--border) 55%,transparent);
 }
-.fleet-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px}
+.fleet-title{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px}
 h1{
   font-size:28px;font-weight:700;margin:0;letter-spacing:.05em;text-transform:uppercase;
   color:var(--title-hi);
@@ -133,7 +133,7 @@ html{scrollbar-color:var(--border) var(--bg-deep)}
 .hex-wrap.map polygon.t3{fill:var(--hex-t3)}
 .hex-wrap.map polygon.miss{stroke:var(--hex-miss)}
 .hex-wrap.map polygon.off{fill:none;stroke:var(--hex-off);stroke-width:.8}
-.hex-cap{font-size:13px;line-height:17px;color:var(--muted);margin:2px 0 6px;min-height:34px;letter-spacing:.02em}
+.hex-cap{font-size:13px;line-height:17px;color:var(--muted);margin:4px 0 6px;min-height:34px;letter-spacing:.02em}
 .contexts{border-top:1px solid color-mix(in srgb,var(--border) 55%,transparent);padding-top:10px}
 .contexts-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:8px}
 .contexts-title{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--cyan)}
@@ -150,7 +150,8 @@ html{scrollbar-color:var(--border) var(--bg-deep)}
   box-shadow:0 0 14px color-mix(in srgb,var(--sky) 9%,transparent);
 }
 .stream-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px}
-.stream-name{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600;color:var(--text)}
+.stream-name{display:flex;align-items:center;flex-wrap:wrap;gap:3px 6px;font-size:15px;font-weight:600;color:var(--text)}
+.stream-name [data-r="name"]{white-space:nowrap}
 .stream-state{
   font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
   color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:1px 7px;
@@ -203,7 +204,7 @@ html.ctx-reduce-motion .ctx-hex-wrap polygon.on{animation:none;fill-opacity:var(
   .fleet-title{gap:4px}
   h1{font-size:23px}
   .fleet-sub{font-size:13px}
-  .fleet-summary{margin-left:0;gap:6px}
+  .fleet-summary{width:100%;margin-left:0;gap:6px;justify-content:flex-start}
   .summary-item{font-size:12px;padding:2px 9px}
 }
 @media (prefers-reduced-motion:reduce){
