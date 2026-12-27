@@ -24,7 +24,7 @@ fun dashboardView(): View = composeDocument(key = "llm-monitor") {
             Meta(attrs = { attr("charset", "utf-8") })
             Meta(attrs = {
                 attr("name", "viewport")
-                attr("content", "width=device-width,initial-scale=1")
+                attr("content", "width=device-width,initial-scale=1,viewport-fit=cover")
             })
             Title { Text("LLM Monitor") }
             Link(attrs = { rel(LinkRel.Preconnect); href("https://fonts.googleapis.com") })
