@@ -80,7 +80,8 @@ Local configuration lives in the gitignored `config.json`:
     {"name": "zephyrus-basalt", "type": "basalt", "url": "http://zephyrus:8000", "api_key": "sk-REPLACE"},
     {"name": "amd-halo-vllm", "type": "vllm", "url": "http://amd-halo:8000"},
     {"name": "spark-deepseek", "type": "tensorfold", "url": "http://spark-dc25:8888"},
-    {"name": "spark-glm", "type": "tensorfold", "url": "http://spark-b7da:8888"}
+    {"name": "spark-mistral", "type": "basalt", "url": "http://spark-b7da:8000", "api_key": "sk-spark-b7da-REPLACE"},
+    {"name": "spark-muse", "type": "basalt", "url": "http://spark-367c:8000", "api_key": "sk-spark-367c-REPLACE"}
   ],
   "ui": {
     "reduce_motion": false,
@@ -136,7 +137,7 @@ The tracked [manifest.yml](manifest.yml) pushes the release JAR on `cflinuxfs4` 
 
 ```sh
 cf set-env llm-fleet-monitor ZEPHYRUS_BASALT_API_KEY 'sk-...'
-cf set-env llm-fleet-monitor LLM_FLEET_CONFIG '{"engines":[{"name":"kintsugi-basalt","type":"basalt","url":"http://100.105.149.44:8000"},{"name":"zephyrus-basalt","type":"basalt","url":"http://100.109.136.66:8000","api_key":"${ZEPHYRUS_BASALT_API_KEY}"},{"name":"amd-halo-vllm","type":"vllm","url":"http://100.85.204.49:8000"},{"name":"spark-deepseek","type":"tensorfold","url":"http://100.91.161.110:8888"},{"name":"spark-glm","type":"tensorfold","url":"http://100.87.241.126:8888"}],"ui":{"reduce_motion":false,"hex_idle_prefill":"fadedrip"}}'
+cf set-env llm-fleet-monitor LLM_FLEET_CONFIG '{"engines":[{"name":"kintsugi-basalt","type":"basalt","url":"http://100.105.149.44:8000"},{"name":"zephyrus-basalt","type":"basalt","url":"http://100.109.136.66:8000","api_key":"${ZEPHYRUS_BASALT_API_KEY}"},{"name":"amd-halo-vllm","type":"vllm","url":"http://100.85.204.49:8000"},{"name":"spark-deepseek","type":"tensorfold","url":"http://100.91.161.110:8888"},{"name":"spark-mistral","type":"basalt","url":"http://100.87.241.126:8000","api_key":"${SPARK_B7DA_BASALT_API_KEY}"},{"name":"spark-muse","type":"basalt","url":"http://100.90.255.99:8000","api_key":"${SPARK_367C_BASALT_API_KEY}"}],"ui":{"reduce_motion":false,"hex_idle_prefill":"fadedrip"}}'
 cf restage llm-fleet-monitor
 ```
 

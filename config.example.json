@@ -7,7 +7,8 @@
     {"name": "zephyrus-basalt", "type": "basalt", "url": "http://zephyrus:8000", "api_key": "sk-zephyrus-REPLACE"},
     {"name": "amd-halo-vllm", "type": "vllm", "url": "http://amd-halo:8000"},
     {"name": "spark-deepseek", "type": "tensorfold", "url": "http://spark-dc25:8888"},
-    {"name": "spark-glm", "type": "tensorfold", "url": "http://spark-b7da:8888"}
+    {"name": "spark-mistral", "type": "basalt", "url": "http://spark-b7da:8000", "api_key": "sk-spark-b7da-REPLACE"},
+    {"name": "spark-muse", "type": "basalt", "url": "http://spark-367c:8000", "api_key": "sk-spark-367c-REPLACE"}
   ],
   "ui": {
     "reduce_motion": false,
