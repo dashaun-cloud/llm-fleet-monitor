@@ -9,13 +9,9 @@
 
 **The short version:** llm-fleet-monitor is a Java 25 and Spring Boot dashboard for local LLM fleets. It shows one live card per engine with a MoE honeycomb map, engine status, active streams, and per-stream context meters. The page shell uses Spring Compose HTML, the app runs on Cloud Foundry, and releases use SLSA Build Level 3 provenance.
 
-![Screenshot of the llm-fleet-monitor local LLM fleet dashboard showing six model cards with MoE honeycomb maps and per-stream context meters](docs/social-preview.png)
-
-*Figure 1. The llm-fleet-monitor fleet wall: six model cards with MoE honeycomb maps, active streams, and context meters.*
-
 ![Animated capture of the fleet wall during a 32-stream decode sweep: honeycomb maps fire and context meters climb across all six cards](docs/fleet-activity.gif)
 
-*Figure 2. Sixteen seconds of live fleet activity while six engines decode at concurrency 32.*
+*Figure 1. Sixteen seconds of live fleet activity while six engines decode at concurrency 32.*
 
 ## At a glance
 

@@ -43,13 +43,9 @@ I changed the product to one fleet wall. Each configured engine gets one card. E
 
 Basalt, Strata, and llama.cpp expose slots, so their cards list every stream with used and total context tokens. vLLM and Tensorfold expose active counts and aggregate KV usage. Ollama exposes a context cap but no active stream count or used tokens. The UI shows the facts each engine provides and labels what it does not provide.
 
-![The llm-fleet-monitor fleet wall with six engine cards busy during a decode sweep, each card carrying a MoE honeycomb map and live context meters](docs/social-preview.png)
-
-*Figure 1. The fleet wall during a 32-stream decode sweep: six engines busy, honeycomb maps firing, and context meters climbing.*
-
 ![Animated capture of the same fleet wall: honeycomb maps fire and stream counts change across sixteen seconds of live decoding](docs/fleet-activity.gif)
 
-*Figure 2. Sixteen seconds of live fleet activity while all six engines decode at concurrency 32.*
+*Figure 1. Sixteen seconds of live fleet activity while all six engines decode at concurrency 32.*
 
 ## How does the Spring and Compose HTML UI work?
 
