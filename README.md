@@ -7,24 +7,40 @@
 ![SLSA](https://img.shields.io/badge/SLSA-Build%20Level%203-brightgreen)
 ![License](https://img.shields.io/badge/License-Apache%202.0-blue)
 
-![llm-fleet-monitor fleet dashboard](docs/social-preview.png)
-
 **The short version:** llm-fleet-monitor is a Java 25 and Spring Boot dashboard for local LLM fleets. It shows one live card per engine with a MoE honeycomb map, engine status, active streams, and per-stream context meters. The page shell uses Spring Compose HTML, the app runs on Cloud Foundry, and releases use SLSA Build Level 3 provenance.
+
+![Screenshot of the llm-fleet-monitor local LLM fleet dashboard showing five model cards with MoE honeycomb maps and per-stream context meters](docs/social-preview.png)
+
+*Figure 1. The llm-fleet-monitor fleet wall: five model cards with MoE honeycomb maps, active streams, and context meters.*
 
 ## At a glance
 
-| | |
+| Detail | Value |
 | --- | --- |
-| Live dashboard | https://llm-fleet-monitor.dashaun.cloud |
-| Source | https://github.com/dashaun-cloud/llm-fleet-monitor |
+| Live dashboard | [llm-fleet-monitor.dashaun.cloud](https://llm-fleet-monitor.dashaun.cloud) |
+| Source | [dashaun-cloud/llm-fleet-monitor](https://github.com/dashaun-cloud/llm-fleet-monitor) |
 | Build story | [Building llm-fleet-monitor](docs/blog-post.md) |
 | UI | Spring Compose HTML (Kotlin), Spring Boot 4.2.1.1, Java 25 |
 | Deployment | Cloud Foundry, Java buildpack, cflinuxfs4, SLSA Build Level 3 |
-| License | Apache 2.0; GRiM llm-monitor MIT notice in THIRD_PARTY_NOTICES.md |
+| License | Apache 2.0; GRiM llm-monitor MIT notice in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) |
+
+## Contents
+
+- [What is llm-fleet-monitor?](#what-is-llm-fleet-monitor)
+- [How do I run llm-fleet-monitor locally?](#how-do-i-run-llm-fleet-monitor-locally)
+- [How does llm-fleet-monitor work?](#how-does-llm-fleet-monitor-work)
+- [What does each card show?](#what-does-each-card-show)
+- [Supported engines](#supported-engines)
+- [How do I configure llm-fleet-monitor on Cloud Foundry?](#how-do-i-configure-llm-fleet-monitor-on-cloud-foundry)
+- [How do releases and SLSA Build Level 3 provenance work?](#how-do-releases-and-slsa-build-level-3-provenance-work)
+- [How is the project organized?](#how-is-the-project-organized)
+- [Frequently asked questions](#frequently-asked-questions)
+- [Inspired by GRiM llm-monitor](#inspired-by-grim-llm-monitor)
+- [Links](#links)
 
 ## What is llm-fleet-monitor?
 
-llm-fleet-monitor is a single wall-mounted-style dashboard for every local LLM engine in a fleet. Each configured engine gets one live card with its model state, decode and prefill speed, queue depth, MoE honeycomb activity map, active stream count, and context meters for every stream the engine exposes. Read the build story in [docs/blog-post.md](docs/blog-post.md).
+llm-fleet-monitor is a single dashboard for every local LLM engine in a fleet. Each configured engine gets one live card with its model state, decode and prefill speed, queue depth, MoE honeycomb activity map, active stream count, and context meters for every stream the engine exposes. Read the build story in [docs/blog-post.md](docs/blog-post.md).
 
 It is the Java 25 and Spring Boot port of the GRiM `llm-monitor` idea, narrowed to the fleet view:
 
@@ -34,32 +50,7 @@ It is the Java 25 and Spring Boot port of the GRiM `llm-monitor` idea, narrowed 
 - One `/api/state` JSON endpoint for the browser poll loop.
 - No charts, logs, SQLite history, or settings screen. Metrics history lives in the LGTM stack and Grafana.
 
-## What does each card show?
-
-Each engine card contains:
-
-- A status row with the current state: `generating`, `thinking`, `idle`, `busy`, or `offline`.
-- Model name and engine name.
-- Decode speed, prefill speed, queued requests, and active streams.
-- The MoE honeycomb map driven by the engine's `experts_map` telemetry. When a model goes idle, its map fades slowly to black over 30 seconds, then random hex drips fall from the top of the map to the bottom.
-- A Contexts section:
-  - One row per stream when the engine exposes slots (Basalt, Strata, llama.cpp).
-  - An active stream count plus aggregate KV meter for vLLM and Tensorfold.
-  - A note when per-stream context is not exposed by the engine.
-
-## Supported engines
-
-| Engine type | Endpoints used | Stream context support |
-| --- | --- | --- |
-| `basalt`, `strata` | JSON `/metrics`, `/health`, `/slots` (optional Bearer `api_key`) | One row per slot with `ctx_used / n_ctx` |
-| `llamacpp` | `/health`, `/props`, `/slots` | One row per slot with slot prompt and decode tokens |
-| `vllm` | Prometheus `/metrics`, `/v1/models`, `/health` (optional Bearer `api_key`) | Active count and aggregate KV usage |
-| `tensorfold` | Prometheus `/metrics`, `/health`, `/v1/models` | Active count and aggregate KV usage |
-| `ollama` | `/api/tags`, `/api/ps`, `/api/version` | Context cap only; streams and used tokens are not exposed |
-| `seppia` | Prometheus `/metrics`, `/health`, `/v1/models` | Active count and context cap |
-| `auto` | Probes the URL and picks Basalt, Strata, llama.cpp, or Seppia | Depends on the detected engine |
-
-## How do I run it locally?
+## How do I run llm-fleet-monitor locally?
 
 Requires Java 25 and the committed Maven wrapper.
 
@@ -101,7 +92,38 @@ Local configuration lives in the gitignored `config.json`:
 CLI flags: `--config <path>`, `--port <n>`, `--host <address>`, `--once`, `--no-browser`.
 `--once` prints one `/api/state` snapshot and exits.
 
-## How is the app configured on Cloud Foundry?
+## How does llm-fleet-monitor work?
+
+Spring Boot runs one virtual polling thread per engine and collects each engine into a normalized `EngineState`. `Display.buildDisplay` turns that state into each card's display map, including `experts_map`, `streams`, `streams_exposed`, `active_streams`, and `streams_note`. The browser polls `/api/state` and renders all cards from that single response.
+
+The Compose HTML page shell renders the document in Kotlin under `cloud.dashaun.llmfleet.ui`. The Java backend and adapters stay in Java under `cloud.dashaun.llmfleet`. Static JavaScript and CSS in `src/main/resources/static/web` drive the card updates, the honeycomb canvas, and the context meters.
+
+## What does each card show?
+
+Each engine card contains:
+
+- A status row with the current state: `generating`, `thinking`, `idle`, `busy`, or `offline`.
+- Model name and engine name.
+- Decode speed, prefill speed, queued requests, and active streams.
+- The MoE honeycomb map driven by the engine's `experts_map` telemetry. When a model goes idle, its map fades slowly to black over 30 seconds, then random hex drips fall from the top of the map to the bottom.
+- A Contexts section:
+  - One row per stream when the engine exposes slots (Basalt, Strata, llama.cpp).
+  - An active stream count plus aggregate KV meter for vLLM and Tensorfold.
+  - A note when per-stream context is not exposed by the engine.
+
+## Supported engines
+
+| Engine type | Endpoints used | Stream context support |
+| --- | --- | --- |
+| `basalt`, `strata` | JSON `/metrics`, `/health`, `/slots` (optional Bearer `api_key`) | One row per slot with `ctx_used / n_ctx` |
+| `llamacpp` | `/health`, `/props`, `/slots` | One row per slot with slot prompt and decode tokens |
+| `vllm` | Prometheus `/metrics`, `/v1/models`, `/health` (optional Bearer `api_key`) | Active count and aggregate KV usage |
+| `tensorfold` | Prometheus `/metrics`, `/health`, `/v1/models` | Active count and aggregate KV usage |
+| `ollama` | `/api/tags`, `/api/ps`, `/api/version` | Context cap only; streams and used tokens are not exposed |
+| `seppia` | Prometheus `/metrics`, `/health`, `/v1/models` | Active count and context cap |
+| `auto` | Probes the URL and picks Basalt, Strata, llama.cpp, or Seppia | Depends on the detected engine |
+
+## How do I configure llm-fleet-monitor on Cloud Foundry?
 
 The app honors Cloud Foundry conventions:
 
@@ -176,6 +198,10 @@ Yes. The repository includes a Cloud Foundry manifest, honors the `PORT` variabl
 ### Does it show which agent is using each model?
 
 Not yet. The engine APIs do not report caller identity. AgentRouter metrics carry app and agent labels for each model, and those labels can support a later feature.
+
+### What technologies does llm-fleet-monitor use?
+
+It uses Java 25, Spring Boot 4.2.1.1, Maven, Kotlin 2.4.21, Spring Compose HTML, plain JavaScript and CSS for the browser visuals, and Cloud Foundry for deployment.
 
 ## Inspired by GRiM llm-monitor
 
