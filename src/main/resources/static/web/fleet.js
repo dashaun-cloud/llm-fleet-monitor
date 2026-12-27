@@ -23,7 +23,10 @@ function fmtPct(p){
   if(p==null||isNaN(p))return '';
   return p>=1?Math.round(p)+'%':(p>0?(Math.round(p*10)/10)+'%':'0%');
 }
-function reduceMotion(){return document.documentElement.classList.contains('ctx-reduce-motion')}
+function reduceMotion(){
+  return document.documentElement.classList.contains('ctx-reduce-motion')
+    || (window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
 
 /* ---- reusable context fill meter: compact 2-row hex bar per stream ------- */
 const CtxMeter = (() => {
@@ -274,7 +277,7 @@ function ensureCard(e){
   const mapHandle=mapInstance.attach(hexEl);
   const card={
     name:name,root:root,refs:refs,mapInstance:mapInstance,mapHandle:mapHandle,
-    streamRows:new Map(),dot:root.querySelector('.status-dot')
+    streamRows:new Map()
   };
   cards.set(name,card);
   return card;
@@ -391,7 +394,7 @@ function updateCard(card,e){
   const ename=disp.engine_name||e.type||'';
   card.refs.engine.textContent=e.name+(ename&&ename!==e.name?' · '+ename:'');
   card.refs.status.textContent=status;
-  card.dot.classList.toggle('warn',online&&status==='queued');
+  card.root.dataset.status=status;
 
   const dec=disp.decode_tok_s, pre=disp.prefill_tok_s;
   card.refs.decode.textContent=dec!=null?fmtDecode(dec):'—';
@@ -466,7 +469,7 @@ function applyUi(d){
   const sig=JSON.stringify(ui);
   const changed=sig!==uiSig;
   if(changed)uiSig=sig;
-  const kind=ui.hex_idle_prefill||'fadescan';
+  const kind=ui.hex_idle_prefill||'fadedrip';
   const calm=!!ui.reduce_motion;
   cards.forEach(function(card){
     if(card.mapInstance&&card.mapInstance.setIdleAnim&&(changed||card.uiKind!==kind)){

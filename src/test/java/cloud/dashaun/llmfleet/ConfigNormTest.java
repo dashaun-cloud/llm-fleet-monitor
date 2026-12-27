@@ -50,7 +50,7 @@ class ConfigNormTest {
         assertEquals(60, ui.get("default_chart_window_s"));
         assertEquals(60, ConfigNorm.normalizeUi(Map.of()).get("default_chart_window_s"));
         assertEquals("fahrenheit", ui.get("temp_unit"));
-        assertEquals("fadescan", ui.get("hex_idle_prefill"));
+        assertEquals("fadedrip", ui.get("hex_idle_prefill"));
         assertEquals("standard", ui.get("dashboard_mode"));
     }
 

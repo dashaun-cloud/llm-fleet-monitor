@@ -11,6 +11,6 @@
   ],
   "ui": {
     "reduce_motion": false,
-    "hex_idle_prefill": "fadescan"
+    "hex_idle_prefill": "fadedrip"
   }
 }

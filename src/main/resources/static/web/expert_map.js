@@ -46,15 +46,18 @@ const ExpertMap = (() => {
   // can animate side by side; the theme palette (HEAT) stays shared.
   function createState() {
   let mapKey = "", easeSeq = 0, mapCols = 36, mapW = 0, root = null, running = false, fixedW = null;
-  const IDLE_KINDS = ["fadescan", "raining", "flame", "matrix", "snake"];
-  const IDLE_FADE_MS = 30000; // very slow fade to black before the idle scan
-  const SCAN_STEP_S = 0.2; // one hex on/off every 200 ms, row by row across the grid
-  const SCAN_ON_FRACTION = 0.58;
+  const IDLE_KINDS = ["fadedrip", "raining", "flame", "matrix", "snake"];
+  const IDLE_FADE_MS = 30000; // very slow fade to black before the idle drips
+  const DRIP_MIN_S = 0.9; // random spawn interval between drips
+  const DRIP_MAX_S = 2.6;
+  const DRIP_FALL_MIN_S = 9.0; // seconds for one drip to cross the map top to bottom
+  const DRIP_FALL_MAX_S = 16.0;
   const XA = {
     sweep: null, sweepLive: false, cv: null, W: 0, H: 0, xs: null, ys: null, R: 0, sx: 0,
     rate: null, base: 0, scale: 1, heat: null, spark: null, decay: null, order: null, oi: 0, rip: [],
-    raf: 0, last: 0, spr: 0, idleRip: [], idleTarget: 0, idlePhase: "none", idleStart: 0, scanClock: 0,
-    idleAnim: "fadescan", idleRoll: null, wasIdle: false, idleWanted: false, rainDrops: [], rainT: 0, rainE: null,
+    raf: 0, last: 0, spr: 0, idleRip: [], idleTarget: 0, idlePhase: "none", idleStart: 0,
+    drips: [], dripSpawnT: 0,
+    idleAnim: "fadedrip", idleRoll: null, wasIdle: false, idleWanted: false, rainDrops: [], rainT: 0, rainE: null,
     mTr: null, mE: null, snk: null, lastDraw: 0, flP: null, flS: null, flY0: null, flInv: 1, flameT: 0,
     calm: false,
   };
@@ -162,8 +165,12 @@ const ExpertMap = (() => {
     if (!H0) return false;
     const lay = mapLayout(N, W, H0, 1, pad);
     if (!(lay.w >= 3)) return false;
-    const H = Math.ceil(lay.usedH);
-    const key = `${N}|${W}x${H0}|${H}|${pad}`;
+    // Keep the SVG viewBox and the canvas backing store on the exact CSS box
+    // dimensions. This keeps the overlays, hex rows, and the base grid aligned
+    // at every card width/height instead of letterboxing the SVG differently
+    // from the canvas.
+    const H = H0;
+    const key = `${N}|${W}x${H}|${pad}`;
     if (key === mapKey) return true;
     mapKey = key;
     const { c, r, w, h } = lay;
@@ -172,8 +179,8 @@ const ExpertMap = (() => {
     mapW = w;
     const usedW = c * sx + sx / 2 - g;
     const usedH = r * sy + h * 0.25;
-    const ox = Math.max(1, (W - usedW) / 2);
-    const oy = (H - usedH) / 2;
+    const ox = Math.max(0, (W - usedW) / 2);
+    const oy = Math.max(0, (H - usedH) / 2);
     const pts = (cx, cy) => [0, 1, 2, 3, 4, 5].map(k => {
       const a = Math.PI / 3 * k - Math.PI / 2;
       return `${(cx + Math.cos(a) * h / 2).toFixed(1)},${(cy + Math.sin(a) * h / 2).toFixed(1)}`;
@@ -260,7 +267,7 @@ const ExpertMap = (() => {
       if (!XA.idleRoll) XA.idleRoll = IDLE_KINDS[(Math.random() * IDLE_KINDS.length) | 0];
       k = XA.idleRoll;
     }
-    return IDLE_KINDS.includes(k) ? k : "fadescan";
+    return IDLE_KINDS.includes(k) ? k : "fadedrip";
   }
 
   function clearActivityCanvas() {
@@ -275,7 +282,8 @@ const ExpertMap = (() => {
   function leaveIdle() {
     const was = XA.idlePhase;
     XA.idlePhase = "none";
-    XA.scanClock = 0;
+    XA.drips = [];
+    XA.dripSpawnT = 0;
     XA.idleWanted = false;
     if (root) {
       root.style.opacity = "1";
@@ -284,23 +292,68 @@ const ExpertMap = (() => {
     if (was !== "none") clearActivityCanvas();
   }
 
-  function drawIdleScan(dt) {
+  function spawnDrip() {
+    if (!XA.heat || !XA.heat.length) return;
+    const margin = Math.max(XA.R * 1.5, 8);
+    const x = margin + Math.random() * Math.max(1, XA.W - margin * 2);
+    const fall = DRIP_FALL_MIN_S + Math.random() * (DRIP_FALL_MAX_S - DRIP_FALL_MIN_S);
+    const speed = (XA.H + XA.R * 4) / fall;
+    XA.drips.push({
+      x: x,
+      y: -XA.R * 2,
+      speed: speed,
+      alpha: 0.45 + Math.random() * 0.22,
+    });
+  }
+
+  function drawIdleDrips(dt) {
     if (!XA.cv) return;
     const g = XA.cv.getContext("2d");
     g.clearRect(0, 0, XA.W, XA.H);
     const n = XA.heat.length;
     if (!n) return;
-    XA.scanClock += dt || 0;
-    const i = Math.floor(XA.scanClock / SCAN_STEP_S) % n;
-    const phase = (XA.scanClock % SCAN_STEP_S) / SCAN_STEP_S;
-    if (phase < SCAN_ON_FRACTION) {
-      g.globalCompositeOperation = "source-over";
-      g.globalAlpha = 0.72;
-      g.fillStyle = heatAt(0.55);
-      actHex(g, XA.xs[i], XA.ys[i], XA.R * 0.92);
-      g.fill();
-      g.globalAlpha = 1;
+    if (!XA.drips) XA.drips = [];
+    XA.dripSpawnT = (XA.dripSpawnT || 0) - (dt || 0);
+    while (XA.dripSpawnT <= 0 && XA.drips.length < 4) {
+      spawnDrip();
+      XA.dripSpawnT += DRIP_MIN_S + Math.random() * (DRIP_MAX_S - DRIP_MIN_S);
     }
+    const cols = Math.max(1, mapCols);
+    const rows = Math.floor(n / cols);
+    if (rows < 1) return;
+    const rowStep = rows > 1 ? Math.max(1, XA.ys[cols] - XA.ys[0]) : XA.R * 2;
+    const trail = rowStep * 2.25;
+    g.globalCompositeOperation = "source-over";
+    for (let di = XA.drips.length - 1; di >= 0; di--) {
+      const d = XA.drips[di];
+      d.y += d.speed * (dt || 0);
+      if (d.y > XA.H + trail) {
+        XA.drips.splice(di, 1);
+        continue;
+      }
+      for (let r = 0; r < rows; r++) {
+        const y0 = XA.ys[r * cols];
+        const dy = d.y - y0; // positive means the drip head is below this row
+        if (dy < -rowStep * 0.35 || dy > trail) continue;
+        const rowX0 = XA.xs[r * cols];
+        let col = Math.round((d.x - rowX0) / XA.sx);
+        col = Math.max(0, Math.min(cols - 1, col));
+        let a;
+        if (dy < 0) {
+          a = (1 + dy / (rowStep * 0.35)) * 0.45 * d.alpha;
+        } else {
+          const t = dy / trail;
+          a = (1 - t) * (1 - t) * d.alpha * 1.4;
+        }
+        if (a < 0.03) continue;
+        g.globalAlpha = Math.min(0.72, a);
+        g.fillStyle = heatAt(0.4 + 0.16 * Math.max(0, Math.min(1, 1 - dy / trail)));
+        const idx = r * cols + col;
+        actHex(g, XA.xs[idx], XA.ys[idx], XA.R * 0.9);
+        g.fill();
+      }
+    }
+    g.globalAlpha = 1;
   }
 
   function actFeed(rates) {
@@ -649,15 +702,16 @@ const ExpertMap = (() => {
         XA.rip = [];
         if (XA.wt) XA.wt.fill(0);
         XA.sweep = null;
-        XA.idlePhase = "scan";
-        XA.scanClock = 0;
+        XA.idlePhase = "drips";
+        XA.drips = [];
+        XA.dripSpawnT = 0;
         clearActivityCanvas();
       }
       return true;
     }
-    if (XA.idlePhase === "scan") {
+    if (XA.idlePhase === "drips") {
       if (calm()) return false;
-      drawIdleScan(dt);
+      drawIdleDrips(dt);
       return true;
     }
     const g = XA.cv.getContext("2d");
@@ -848,7 +902,7 @@ const ExpertMap = (() => {
             if (document.hidden || performance.now() - XA.lastDraw > 120) actFrame(0.25);
           } else {
             const mode = currentIdleMode();
-            if (mode === "fadescan") {
+            if (mode === "fadedrip") {
               actFeed(null);
               XA.idleWanted = true;
               if (calm()) {
@@ -932,8 +986,8 @@ const ExpertMap = (() => {
       }
     },
     setIdleAnim(kind) {
-      if (!kind || kind === "raindrop") kind = "fadescan";
-      XA.idleAnim = kind === "random" || IDLE_KINDS.includes(kind) ? kind : "fadescan";
+      if (!kind || kind === "raindrop" || kind === "fadescan") kind = "fadedrip";
+      XA.idleAnim = kind === "random" || IDLE_KINDS.includes(kind) ? kind : "fadedrip";
       XA.idleRoll = XA.idleAnim === "random"
         ? IDLE_KINDS[(Math.random() * IDLE_KINDS.length) | 0] : null;
       leaveIdle();
