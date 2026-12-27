@@ -7,6 +7,8 @@
 ![SLSA](https://img.shields.io/badge/SLSA-Build%20Level%203-brightgreen)
 ![License](https://img.shields.io/badge/License-Apache%202.0-blue)
 
+![llm-fleet-monitor fleet dashboard](docs/social-preview.png)
+
 ## What is llm-fleet-monitor?
 
 llm-fleet-monitor is a single wall-mounted-style dashboard for every local LLM engine in a fleet. Each configured engine gets one live card with its model state, decode and prefill speed, queue depth, MoE honeycomb activity map, active stream count, and context meters for every stream the engine exposes.
@@ -135,6 +137,7 @@ The executable JAR embeds the CycloneDX SBOM at `META-INF/sbom/application.cdx.j
 - `manifest.yml`: Cloud Foundry manifest for tetsube `dashaun-cloud/prod`.
 - `.github/workflows`: test, SLSA release, and verified Cloud Foundry deploy workflows.
 - `scripts/verify-provenance.sh`: independent attestation verification helper.
+- `docs/social-preview.png`: 1600x800 dashboard preview used in the README and as the repository social preview image. GitHub has no API for the social preview setting, so upload this file once under Settings > Social preview.
 
 Maven builds resolve `google-maven` and `jetbrains-compose-dev` repositories directly for local development, and through proxy repositories of the same names in the tetsube Nexus `maven-public` group in CI. The `spring-compose-html-webmvc:0.1.0` artifact is hosted in tetsube Nexus `maven-releases`.
 
